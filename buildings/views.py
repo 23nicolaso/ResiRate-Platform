@@ -3,6 +3,7 @@ import logging
 from dataclasses import asdict
 
 from django.core import signing
+from django.db.models import Avg
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
@@ -52,6 +53,7 @@ def detail(request, pk):
 
     return render(request, "buildings/detail.html", {
         "building": building,
+        "average_rating": building.reviews.aggregate(score=Avg("ratings__score"))["score"],
     })
 
 @require_GET
