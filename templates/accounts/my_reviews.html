@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}My reviews{% endblock %}
+{% block content %}
+  <a href="{% url 'accounts:dashboard' %}">My account</a>
+  <h1 class="h3 mt-3">My reviews</h1>
+  {% for review in reviews %}
+    <article class="card card-body mb-3">
+      <h2 class="h5"><a href="{% url 'buildings:detail' review.building_id %}">{{ review.building.address }}</a></h2>
+      <p>{{ review.body|linebreaksbr }}</p>
+      <div class="d-flex gap-2">
+        <a class="btn btn-outline-secondary" href="{% url 'reviews:review_edit' review.pk %}">Edit</a>
+        <a class="btn btn-outline-danger" href="{% url 'reviews:review_delete' review.pk %}">Delete</a>
+      </div>
+    </article>
+  {% empty %}
+    <p>You haven't written any reviews yet. <a href="{% url 'buildings:search' %}">Find a building</a> to write your first review.</p>
+  {% endfor %}
+{% endblock %}
