@@ -1,33 +1,56 @@
-from django.views.decorators.http import require_GET, require_http_methods, require_POST
+from django.contrib import messages
+from django.contrib.auth import get_user_model
+from django.contrib.auth import login as auth_login
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth.views import LoginView, LogoutView
+from django.shortcuts import redirect, render
+from django.urls import reverse_lazy
+from django.views.decorators.http import require_GET, require_http_methods
 
-from config.errors import not_implemented
+
+class RegistrationForm(UserCreationForm):
+    class Meta(UserCreationForm.Meta):
+        model = get_user_model()
+        fields = ("username",)
 
 
 @require_http_methods(["GET", "POST"])
 def register(request):
-    return not_implemented("Account registration", ["FR-05.1", "NFR-02.1"])
+    if request.user.is_authenticated:
+        return redirect("accounts:dashboard")
+    form = RegistrationForm(request.POST if request.method == "POST" else None)
+    if request.method == "POST" and form.is_valid():
+        auth_login(request, form.save())
+        messages.success(request, "Your account has been created.")
+        return redirect("accounts:dashboard")
+    return render(request, "accounts/register.html", {"form": form})
 
 
-@require_http_methods(["GET", "POST"])
-def login(request):
-    return not_implemented("Account login", ["FR-05.2", "FR-05.3"])
-
-
-@require_POST
-def logout(request):
-    return not_implemented("Account logout", ["FR-05.4"])
+login = LoginView.as_view(template_name="accounts/login.html")
+logout = LogoutView.as_view(next_page=reverse_lazy("buildings:search"))
 
 
 @require_GET
+@login_required
 def dashboard(request):
-    return not_implemented("Account dashboard", ["FR-05.5", "FR-05.8"])
+    return render(request, "accounts/dashboard.html", {
+        "review_count": request.user.reviews.count(),
+        "issue_count": request.user.issue_reports.count(),
+    })
 
 
 @require_GET
+@login_required
 def my_reviews(request):
-    return not_implemented("My reviews", ["FR-03.6", "FR-05.5"])
+    return render(request, "accounts/my_reviews.html", {
+        "reviews": request.user.reviews.select_related("building"),
+    })
 
 
 @require_GET
+@login_required
 def my_issues(request):
-    return not_implemented("My issue reports", ["FR-04.7", "FR-05.5"])
+    return render(request, "accounts/my_issues.html", {
+        "issues": request.user.issue_reports.select_related("building"),
+    })
