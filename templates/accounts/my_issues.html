@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}My issue reports{% endblock %}
+{% block content %}
+  <a href="{% url 'accounts:dashboard' %}">My account</a>
+  <h1 class="h3 mt-3">My issue reports</h1>
+  {% for issue in issues %}
+    <article class="card card-body mb-3">
+      <h2 class="h5">{{ issue.title }}</h2>
+      <p><a href="{% url 'buildings:detail' issue.building_id %}">{{ issue.building.address }}</a> &middot; {{ issue.get_status_display }}</p>
+      <p>{{ issue.description|linebreaksbr }}</p>
+      <div class="d-flex gap-2">
+        <a class="btn btn-outline-secondary" href="{% url 'reviews:issue_edit' issue.pk %}">Edit</a>
+        <a class="btn btn-outline-danger" href="{% url 'reviews:issue_delete' issue.pk %}">Delete</a>
+      </div>
+    </article>
+  {% empty %}
+    <p>You haven't reported any issues yet. <a href="{% url 'buildings:search' %}">Find a building</a> to report an issue.</p>
+  {% endfor %}
+{% endblock %}
