@@ -120,3 +120,119 @@ class IssueReportModelTests(TestCase):
             building=building, reporter=user, title="No heat", description="..."
         )
         self.assertEqual(issue.status, IssueReport.STATUS_OPEN)
+
+
+class ContributionViewTests(TestCase):
+    def setUp(self):
+        from django.urls import reverse
+        self.reverse = reverse
+        self.building = Building.objects.create(address="1 Main St", borough="Manhattan", zip_code="10001")
+        self.user = User.objects.create_user(username="resident")
+        self.other = User.objects.create_user(username="other")
+        self.review_url = reverse("reviews:review_create", args=[self.building.pk])
+        self.issue_url = reverse("reviews:issue_create", args=[self.building.pk])
+        self.client.force_login(self.user)
+
+    def review_data(self):
+        categories = list(RatingCategory.objects.all())
+        data = {"body": "Good building", "form-TOTAL_FORMS": len(categories), "form-INITIAL_FORMS": 0}
+        for i, category in enumerate(categories):
+            data[f"form-{i}-category"] = category.pk
+            data[f"form-{i}-score"] = 4
+        return data
+
+    def test_create_review_renders_and_saves_ratings(self):
+        response = self.client.get(self.review_url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.context["ratings_formset"].forms), 5)
+        response = self.client.post(self.review_url, self.review_data())
+        self.assertRedirects(response, self.reverse("buildings:detail", args=[self.building.pk]))
+        review = Review.objects.get()
+        self.assertEqual(review.author, self.user)
+        self.assertEqual(review.ratings.count(), 5)
+        self.assertEqual(review.overall_rating, 4)
+        self.assertEqual(self.client.get(response.url).context["average_rating"], 4)
+
+    def test_invalid_review_never_partially_saves(self):
+        for change in [{"form-0-score": 6}, {"form-TOTAL_FORMS": 4},
+                       {"form-5-category": RatingCategory.objects.first().pk, "form-5-score": 3, "form-TOTAL_FORMS": 6},
+                       {"body": "x" * 2001}]:
+            data = self.review_data()
+            data.update(change)
+            self.assertEqual(self.client.post(self.review_url, data).status_code, 400)
+            self.assertFalse(Review.objects.exists())
+            self.assertFalse(Rating.objects.exists())
+        self.assertEqual(self.client.post(self.review_url, {}).status_code, 400)
+
+    def test_duplicate_review_get_opens_edit_and_post_is_conflict(self):
+        self.client.post(self.review_url, self.review_data())
+        review = Review.objects.get()
+        self.assertRedirects(self.client.get(self.review_url), self.reverse("reviews:review_edit", args=[review.pk]))
+        self.assertEqual(self.client.post(self.review_url, self.review_data()).status_code, 409)
+        self.assertEqual(Review.objects.count(), 1)
+
+    def test_review_edit_updates_all_scores_and_invalid_edit_preserves_data(self):
+        self.client.post(self.review_url, self.review_data())
+        review = Review.objects.get()
+        url = self.reverse("reviews:review_edit", args=[review.pk])
+        response = self.client.get(url)
+        self.assertEqual(response.context["ratings_formset"].forms[0].initial["score"], 4)
+        data = self.review_data()
+        data.update({"body": "Updated", "form-0-score": 2})
+        self.assertEqual(self.client.post(url, data).status_code, 302)
+        data["form-0-score"] = 9
+        self.assertEqual(self.client.post(url, data).status_code, 400)
+        review.refresh_from_db()
+        self.assertEqual(review.body, "Updated")
+        self.assertEqual(review.ratings.count(), 5)
+        self.assertEqual(review.overall_rating, 3.6)
+
+    def test_issue_create_validates_fields_and_ignores_client_ownership_status(self):
+        self.assertEqual(self.client.get(self.issue_url).status_code, 200)
+        self.assertEqual(self.client.post(self.issue_url, {}).status_code, 400)
+        self.assertFalse(IssueReport.objects.exists())
+        response = self.client.post(self.issue_url, {
+            "title": "No heat", "description": "Cold since Monday", "reporter": self.other.pk,
+            "status": "resolved",
+        })
+        self.assertEqual(response.status_code, 302)
+        issue = IssueReport.objects.get()
+        self.assertEqual(issue.reporter, self.user)
+        self.assertEqual(issue.status, "open")
+        url = self.reverse("reviews:issue_edit", args=[issue.pk])
+        self.assertEqual(self.client.get(url).status_code, 200)
+        self.assertEqual(self.client.post(url, {"title": "Updated", "description": "Still cold", "status": "resolved"}).status_code, 302)
+        issue.refresh_from_db()
+        self.assertEqual(issue.title, "Updated")
+        self.assertEqual(issue.status, "open")
+
+    def test_only_owner_can_edit_or_delete_and_get_delete_is_read_only(self):
+        self.client.post(self.review_url, self.review_data())
+        review = Review.objects.get()
+        issue = IssueReport.objects.create(building=self.building, reporter=self.user, title="Heat", description="Cold")
+        for kind, obj in [("review", review), ("issue", issue)]:
+            delete_url = self.reverse(f"reviews:{kind}_delete", args=[obj.pk])
+            self.assertEqual(self.client.get(delete_url).status_code, 200)
+            self.assertTrue(type(obj).objects.filter(pk=obj.pk).exists())
+            self.client.force_login(self.other)
+            for action in ["edit", "delete"]:
+                url = self.reverse(f"reviews:{kind}_{action}", args=[obj.pk])
+                self.assertEqual(self.client.get(url).status_code, 403)
+                self.assertEqual(self.client.post(url, {}).status_code, 403)
+            self.client.force_login(self.user)
+            self.assertEqual(self.client.post(delete_url).status_code, 302)
+            self.assertFalse(type(obj).objects.filter(pk=obj.pk).exists())
+        self.assertFalse(Rating.objects.exists())
+
+    def test_contribution_routes_require_login_and_reject_unsupported_methods(self):
+        urls = [self.review_url, self.issue_url]
+        for route in ["review_edit", "review_delete", "issue_edit", "issue_delete"]:
+            urls.append(self.reverse("reviews:" + route, args=[999]))
+        self.client.logout()
+        for url in urls:
+            self.assertEqual(self.client.get(url).status_code, 302)
+            self.assertEqual(self.client.post(url, {}).status_code, 302)
+            self.assertEqual(self.client.put(url).status_code, 405)
+        self.client.force_login(self.user)
+        for route in ["reviews:review_create", "reviews:issue_create"]:
+            self.assertEqual(self.client.get(self.reverse(route, args=[999])).status_code, 404)

@@ -2,8 +2,7 @@
 
 These Forms play the role Pydantic schemas would in a FastAPI service: they
 define and validate the shape of incoming request data before it touches
-the database. Views in this app are still placeholders (see views.py); these
-forms are the contract those views will validate against once implemented.
+the database. Views use these forms for browser submissions.
 """
 
 from django import forms
@@ -36,6 +35,11 @@ class ReviewRatingsFormSet(forms.formset_factory(RatingScoreForm, extra=0)):
     defined in RatingCategory -- partial rating sets are rejected.
     """
 
+    def get_form_kwargs(self, index):
+        kwargs = super().get_form_kwargs(index)
+        kwargs["empty_permitted"] = False
+        return kwargs
+
     @classmethod
     def required_initial(cls):
         return [
@@ -45,6 +49,14 @@ class ReviewRatingsFormSet(forms.formset_factory(RatingScoreForm, extra=0)):
 
     def clean(self):
         super().clean()
+        if any(self.errors):
+            return
+        submitted = [
+            form.cleaned_data["category"].pk
+            for form in self.forms if form.cleaned_data.get("category")
+        ]
+        if len(submitted) != len(set(submitted)):
+            raise forms.ValidationError("Each rating category must appear exactly once.")
         categories_submitted = {
             form.cleaned_data["category"].pk
             for form in self.forms
