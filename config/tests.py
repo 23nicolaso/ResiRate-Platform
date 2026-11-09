@@ -1,22 +1,10 @@
-from django.test import SimpleTestCase
+﻿from django.test import SimpleTestCase
 from django.urls import reverse
 
 
 class PlaceholderRouteTests(SimpleTestCase):
-    # SimpleTestCase forbids DB access: unfinished endpoints must not touch data.
+    # Only moderation remains scaffolded and must not access data yet.
     routes = [
-        ("accounts:register", {}, ["get", "post"]),
-        ("accounts:login", {}, ["get", "post"]),
-        ("accounts:logout", {}, ["post"]),
-        ("accounts:dashboard", {}, ["get"]),
-        ("accounts:my_reviews", {}, ["get"]),
-        ("accounts:my_issues", {}, ["get"]),
-        ("reviews:review_create", {"building_pk": 1}, ["get", "post"]),
-        ("reviews:review_edit", {"pk": 1}, ["get", "post"]),
-        ("reviews:review_delete", {"pk": 1}, ["get", "post"]),
-        ("reviews:issue_create", {"building_pk": 1}, ["get", "post"]),
-        ("reviews:issue_edit", {"pk": 1}, ["get", "post"]),
-        ("reviews:issue_delete", {"pk": 1}, ["get", "post"]),
         ("moderation:report_review", {"pk": 1}, ["get", "post"]),
         ("moderation:report_issue", {"pk": 1}, ["get", "post"]),
         ("moderation:queue", {}, ["get"]),
