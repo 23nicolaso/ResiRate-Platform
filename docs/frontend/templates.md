@@ -1,22 +1,23 @@
 # Frontend templates: what each view needs to pass
 
-The templates below are ready. Routes marked **501** still return
-`not_implemented(...)`; to show the page, the view only needs to `render()`
-the template with the context listed. Field names follow `reviews/forms.py`
+The routes below render their templates with the context listed. Field names follow `reviews/forms.py`
 and Django's built-in auth forms, so the forms can be passed in unchanged.
 
 | Route (name) | Template | Context |
 | --- | --- | --- |
 | `buildings:search` | `buildings/search.html` | `query`, `buildings`, `addresses`, `search_error` (unchanged) |
 | `buildings:detail` | `buildings/detail.html` | `building` (required). Optional `average_rating` (float 1–5): shown as the building's overall score when provided. Reviews and issue reports are read from `building.reviews` / `building.issue_reports`. |
-| `accounts:login` **501** | `accounts/login.html` | `form` (`AuthenticationForm`), optional `next` |
-| `accounts:register` **501** | `accounts/register.html` | `form` (`UserCreationForm` subclass for `accounts.User`) |
-| `reviews:review_create` **501** | `reviews/review_form.html` | `building`, `form` (`ReviewForm`), `ratings_formset` (`ReviewRatingsFormSet(initial=ReviewRatingsFormSet.required_initial())`) |
-| `reviews:review_edit` **501** | `reviews/review_form.html` | same as create, plus `review` |
-| `reviews:review_delete` **501** (GET) | `reviews/review_confirm_delete.html` | `review` |
-| `reviews:issue_create` **501** | `reviews/issue_form.html` | `building`, `form` (`IssueReportForm`) |
-| `reviews:issue_edit` **501** | `reviews/issue_form.html` | same as create, plus `issue` |
-| `reviews:issue_delete` **501** (GET) | `reviews/issue_confirm_delete.html` | `issue` |
+| `accounts:dashboard` | `accounts/dashboard.html` | `review_count`, `issue_count`; current user comes from the auth context processor |
+| `accounts:my_reviews` | `accounts/my_reviews.html` | `reviews` belonging to the current user |
+| `accounts:my_issues` | `accounts/my_issues.html` | `issues` belonging to the current user |
+| `accounts:login` | `accounts/login.html` | `form` (`AuthenticationForm`), optional `next` |
+| `accounts:register` | `accounts/register.html` | `form` (`UserCreationForm` subclass for `accounts.User`) |
+| `reviews:review_create` | `reviews/review_form.html` | `building`, `form` (`ReviewForm`), `ratings_formset` (`ReviewRatingsFormSet(initial=ReviewRatingsFormSet.required_initial())`) |
+| `reviews:review_edit` | `reviews/review_form.html` | same as create, plus `review` |
+| `reviews:review_delete` (GET) | `reviews/review_confirm_delete.html` | `review` |
+| `reviews:issue_create` | `reviews/issue_form.html` | `building`, `form` (`IssueReportForm`) |
+| `reviews:issue_edit` | `reviews/issue_form.html` | same as create, plus `issue` |
+| `reviews:issue_delete` (GET) | `reviews/issue_confirm_delete.html` | `issue` |
 
 All forms POST back to their own route and include `{% csrf_token %}`.
 The ratings formset uses Django's default `form` prefix
