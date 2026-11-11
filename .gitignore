@@ -3,3 +3,7 @@
 __pycache__/
 *.pyc
 .ruff_cache/
+docs/verification/screenshots/
+docs/verification/browser-fixtures.json
+docs/verification/browser-failure.png
+.work/
