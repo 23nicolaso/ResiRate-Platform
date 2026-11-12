@@ -15,6 +15,7 @@ class RatingCategory(models.Model):
     key = models.SlugField(max_length=30, unique=True)
     label = models.CharField(max_length=50)
     display_order = models.PositiveSmallIntegerField(default=0)
+    allows_na = models.BooleanField(default=False)
 
     class Meta:
         ordering = ["display_order", "key"]
@@ -34,6 +35,28 @@ class Review(models.Model):
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="reviews"
     )
     body = models.TextField(max_length=2000, blank=True)
+    floor_band = models.CharField(
+        max_length=12,
+        blank=True,
+        choices=[
+            ("low", "Lower floors (1–5)"),
+            ("middle", "Middle floors (6–15)"),
+            ("high", "Upper floors (16+)"),
+        ],
+    )
+    orientation = models.CharField(
+        max_length=10,
+        blank=True,
+        choices=[
+            ("north", "North"),
+            ("south", "South"),
+            ("east", "East"),
+            ("west", "West"),
+            ("street", "Street facing"),
+            ("courtyard", "Courtyard facing"),
+        ],
+    )
+    is_hidden = models.BooleanField(default=False, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -51,7 +74,7 @@ class Review(models.Model):
     @property
     def overall_rating(self):
         """Arithmetic mean of this review's category scores, rounded to 1 decimal."""
-        scores = list(self.ratings.values_list("score", flat=True))
+        scores = [rating.score for rating in self.ratings.all() if rating.score is not None]
         if not scores:
             return None
         return round(sum(scores) / len(scores), 1)
@@ -61,15 +84,19 @@ class Rating(models.Model):
     """A single category score (1-5) attached to a review."""
 
     review = models.ForeignKey(Review, on_delete=models.CASCADE, related_name="ratings")
-    category = models.ForeignKey(
-        RatingCategory, on_delete=models.PROTECT, related_name="ratings"
-    )
+    category = models.ForeignKey(RatingCategory, on_delete=models.PROTECT, related_name="ratings")
     score = models.PositiveSmallIntegerField(
-        validators=[MinValueValidator(MIN_SCORE), MaxValueValidator(MAX_SCORE)]
+        validators=[MinValueValidator(MIN_SCORE), MaxValueValidator(MAX_SCORE)],
+        null=True,
+        blank=True,
     )
 
     class Meta:
         constraints = [
+            models.CheckConstraint(
+                condition=models.Q(score__isnull=True) | models.Q(score__gte=1, score__lte=5),
+                name="rating_score_range",
+            ),
             models.UniqueConstraint(
                 fields=["review", "category"], name="one_score_per_category_per_review"
             ),
@@ -96,10 +123,23 @@ class IssueReport(models.Model):
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="issue_reports"
     )
     title = models.CharField(max_length=150)
-    description = models.TextField(max_length=2000)
-    status = models.CharField(
-        max_length=10, choices=STATUS_CHOICES, default=STATUS_OPEN
+    category = models.CharField(
+        max_length=20,
+        default="other",
+        choices=[
+            ("maintenance", "Maintenance"),
+            ("noise", "Noise"),
+            ("elevator", "Elevators"),
+            ("safety", "Safety"),
+            ("packages", "Package security"),
+            ("management", "Management"),
+            ("amenities", "Amenities"),
+            ("other", "Other"),
+        ],
     )
+    description = models.TextField(max_length=2000)
+    is_hidden = models.BooleanField(default=False, db_index=True)
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default=STATUS_OPEN)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
