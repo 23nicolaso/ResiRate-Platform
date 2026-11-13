@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Moderation queue{% endblock %}
+{% block content %}
+<h1>Moderation queue</h1>
+<p>Apply the <a href="{% url 'guidelines' %}">content guidelines</a> consistently to every submission. Keep reporting identities confidential.</p>
+{% for report in reports %}
+<article class="card card-body mb-3">
+  <h2 class="h5"><a href="{% url 'moderation:report_detail' report.pk %}">{{ report.get_target_kind_display }} at {{ report.building_address }}</a></h2>
+  <p class="mb-1">{{ report.get_reason_display }} · {{ report.report_count }} pending report{{ report.report_count|pluralize }}</p>
+  <p class="mb-1">{{ report.comment|default:"No additional comment." }}</p>
+  <time class="small" datetime="{{ report.created_at|date:'c' }}">{{ report.created_at|date:"M j, Y H:i" }}</time>
+</article>
+{% empty %}<p>No flagged content requires review.</p>{% endfor %}
+{% endblock %}
