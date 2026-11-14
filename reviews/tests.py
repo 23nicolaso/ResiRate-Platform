@@ -11,11 +11,21 @@ User = get_user_model()
 
 
 class RatingCategorySeedTests(TestCase):
-    def test_five_fixed_categories_are_seeded(self):
-        self.assertEqual(RatingCategory.objects.count(), 5)
+    def test_specification_categories_are_seeded(self):
+        self.assertEqual(RatingCategory.objects.count(), 9)
         self.assertEqual(
             list(RatingCategory.objects.values_list("key", flat=True)),
-            ["maintenance", "cleanliness", "noise", "management", "safety"],
+            [
+                "maintenance",
+                "cleanliness",
+                "noise",
+                "management",
+                "safety",
+                "elevator",
+                "packages",
+                "parking",
+                "amenities",
+            ],
         )
 
 
@@ -105,7 +115,11 @@ class IssueReportFormTests(TestCase):
 
     def test_valid_submission(self):
         form = IssueReportForm(
-            data={"title": "No heat", "description": "Heat out since Monday."}
+            data={
+                "title": "No heat",
+                "description": "Heat out since Monday.",
+                "category": "maintenance",
+            }
         )
         self.assertTrue(form.is_valid())
 
@@ -125,8 +139,11 @@ class IssueReportModelTests(TestCase):
 class ContributionViewTests(TestCase):
     def setUp(self):
         from django.urls import reverse
+
         self.reverse = reverse
-        self.building = Building.objects.create(address="1 Main St", borough="Manhattan", zip_code="10001")
+        self.building = Building.objects.create(
+            address="1 Main St", borough="Manhattan", zip_code="10001"
+        )
         self.user = User.objects.create_user(username="resident")
         self.other = User.objects.create_user(username="other")
         self.review_url = reverse("reviews:review_create", args=[self.building.pk])
@@ -135,7 +152,11 @@ class ContributionViewTests(TestCase):
 
     def review_data(self):
         categories = list(RatingCategory.objects.all())
-        data = {"body": "Good building", "form-TOTAL_FORMS": len(categories), "form-INITIAL_FORMS": 0}
+        data = {
+            "body": "Good building",
+            "form-TOTAL_FORMS": len(categories),
+            "form-INITIAL_FORMS": 0,
+        }
         for i, category in enumerate(categories):
             data[f"form-{i}-category"] = category.pk
             data[f"form-{i}-score"] = 4
@@ -144,19 +165,26 @@ class ContributionViewTests(TestCase):
     def test_create_review_renders_and_saves_ratings(self):
         response = self.client.get(self.review_url)
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(response.context["ratings_formset"].forms), 5)
+        self.assertEqual(len(response.context["ratings_formset"].forms), 9)
         response = self.client.post(self.review_url, self.review_data())
         self.assertRedirects(response, self.reverse("buildings:detail", args=[self.building.pk]))
         review = Review.objects.get()
         self.assertEqual(review.author, self.user)
-        self.assertEqual(review.ratings.count(), 5)
+        self.assertEqual(review.ratings.count(), 9)
         self.assertEqual(review.overall_rating, 4)
         self.assertEqual(self.client.get(response.url).context["average_rating"], 4)
 
     def test_invalid_review_never_partially_saves(self):
-        for change in [{"form-0-score": 6}, {"form-TOTAL_FORMS": 4},
-                       {"form-5-category": RatingCategory.objects.first().pk, "form-5-score": 3, "form-TOTAL_FORMS": 6},
-                       {"body": "x" * 2001}]:
+        for change in [
+            {"form-0-score": 6},
+            {"form-TOTAL_FORMS": 4},
+            {
+                "form-5-category": RatingCategory.objects.first().pk,
+                "form-5-score": 3,
+                "form-TOTAL_FORMS": 6,
+            },
+            {"body": "x" * 2001},
+        ]:
             data = self.review_data()
             data.update(change)
             self.assertEqual(self.client.post(self.review_url, data).status_code, 400)
@@ -167,7 +195,9 @@ class ContributionViewTests(TestCase):
     def test_duplicate_review_get_opens_edit_and_post_is_conflict(self):
         self.client.post(self.review_url, self.review_data())
         review = Review.objects.get()
-        self.assertRedirects(self.client.get(self.review_url), self.reverse("reviews:review_edit", args=[review.pk]))
+        self.assertRedirects(
+            self.client.get(self.review_url), self.reverse("reviews:review_edit", args=[review.pk])
+        )
         self.assertEqual(self.client.post(self.review_url, self.review_data()).status_code, 409)
         self.assertEqual(Review.objects.count(), 1)
 
@@ -184,24 +214,41 @@ class ContributionViewTests(TestCase):
         self.assertEqual(self.client.post(url, data).status_code, 400)
         review.refresh_from_db()
         self.assertEqual(review.body, "Updated")
-        self.assertEqual(review.ratings.count(), 5)
-        self.assertEqual(review.overall_rating, 3.6)
+        self.assertEqual(review.ratings.count(), 9)
+        self.assertEqual(review.overall_rating, 3.8)
 
     def test_issue_create_validates_fields_and_ignores_client_ownership_status(self):
         self.assertEqual(self.client.get(self.issue_url).status_code, 200)
         self.assertEqual(self.client.post(self.issue_url, {}).status_code, 400)
         self.assertFalse(IssueReport.objects.exists())
-        response = self.client.post(self.issue_url, {
-            "title": "No heat", "description": "Cold since Monday", "reporter": self.other.pk,
-            "status": "resolved",
-        })
+        response = self.client.post(
+            self.issue_url,
+            {
+                "title": "No heat",
+                "description": "Cold since Monday",
+                "reporter": self.other.pk,
+                "status": "resolved",
+                "category": "maintenance",
+            },
+        )
         self.assertEqual(response.status_code, 302)
         issue = IssueReport.objects.get()
         self.assertEqual(issue.reporter, self.user)
         self.assertEqual(issue.status, "open")
         url = self.reverse("reviews:issue_edit", args=[issue.pk])
         self.assertEqual(self.client.get(url).status_code, 200)
-        self.assertEqual(self.client.post(url, {"title": "Updated", "description": "Still cold", "status": "resolved"}).status_code, 302)
+        self.assertEqual(
+            self.client.post(
+                url,
+                {
+                    "title": "Updated",
+                    "description": "Still cold",
+                    "status": "resolved",
+                    "category": "maintenance",
+                },
+            ).status_code,
+            302,
+        )
         issue.refresh_from_db()
         self.assertEqual(issue.title, "Updated")
         self.assertEqual(issue.status, "open")
@@ -209,7 +256,9 @@ class ContributionViewTests(TestCase):
     def test_only_owner_can_edit_or_delete_and_get_delete_is_read_only(self):
         self.client.post(self.review_url, self.review_data())
         review = Review.objects.get()
-        issue = IssueReport.objects.create(building=self.building, reporter=self.user, title="Heat", description="Cold")
+        issue = IssueReport.objects.create(
+            building=self.building, reporter=self.user, title="Heat", description="Cold"
+        )
         for kind, obj in [("review", review), ("issue", issue)]:
             delete_url = self.reverse(f"reviews:{kind}_delete", args=[obj.pk])
             self.assertEqual(self.client.get(delete_url).status_code, 200)

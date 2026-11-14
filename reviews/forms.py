@@ -15,7 +15,12 @@ class ReviewForm(forms.ModelForm):
 
     class Meta:
         model = Review
-        fields = ["body"]
+        fields = ["body", "floor_band", "orientation"]
+        help_texts = {
+            "body": "Describe your experience. Do not include exact apartment numbers or private personal information.",
+            "floor_band": "Optional approximate floor range. Do not provide an apartment number.",
+            "orientation": "Optional general direction or outlook.",
+        }
         widgets = {
             "body": forms.Textarea(attrs={"rows": 4, "maxlength": 2000}),
         }
@@ -25,7 +30,33 @@ class RatingScoreForm(forms.Form):
     """Validates a single category's score within a review submission."""
 
     category = forms.ModelChoiceField(queryset=RatingCategory.objects.all())
-    score = forms.IntegerField(min_value=MIN_SCORE, max_value=MAX_SCORE)
+    score = forms.TypedChoiceField(
+        choices=[
+            ("", "Choose a score"),
+            *[(str(n), str(n)) for n in range(MIN_SCORE, MAX_SCORE + 1)],
+        ],
+        coerce=int,
+        empty_value=None,
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        category_id = (
+            self.data.get(self.add_prefix("category"))
+            if self.is_bound
+            else self.initial.get("category")
+        )
+        category = (
+            RatingCategory.objects.filter(pk=category_id).first()
+            if str(category_id).isdigit()
+            else None
+        )
+        if category and category.allows_na:
+            self.fields["score"].choices = [
+                ("", "Not applicable / no experience"),
+                *[(str(n), str(n)) for n in range(MIN_SCORE, MAX_SCORE + 1)],
+            ]
+            self.fields["score"].required = False
 
 
 class ReviewRatingsFormSet(forms.formset_factory(RatingScoreForm, extra=0)):
@@ -42,10 +73,7 @@ class ReviewRatingsFormSet(forms.formset_factory(RatingScoreForm, extra=0)):
 
     @classmethod
     def required_initial(cls):
-        return [
-            {"category": category.pk}
-            for category in RatingCategory.objects.all()
-        ]
+        return [{"category": category.pk} for category in RatingCategory.objects.all()]
 
     def clean(self):
         super().clean()
@@ -53,7 +81,8 @@ class ReviewRatingsFormSet(forms.formset_factory(RatingScoreForm, extra=0)):
             return
         submitted = [
             form.cleaned_data["category"].pk
-            for form in self.forms if form.cleaned_data.get("category")
+            for form in self.forms
+            if form.cleaned_data.get("category")
         ]
         if len(submitted) != len(set(submitted)):
             raise forms.ValidationError("Each rating category must appear exactly once.")
@@ -62,17 +91,13 @@ class ReviewRatingsFormSet(forms.formset_factory(RatingScoreForm, extra=0)):
             for form in self.forms
             if form.cleaned_data.get("category")
         }
-        required_categories = set(
-            RatingCategory.objects.values_list("pk", flat=True)
-        )
+        required_categories = set(RatingCategory.objects.values_list("pk", flat=True))
         missing = required_categories - categories_submitted
         if missing:
-            missing_labels = RatingCategory.objects.filter(
-                pk__in=missing
-            ).values_list("label", flat=True)
-            raise forms.ValidationError(
-                f"A score is required for: {', '.join(missing_labels)}."
+            missing_labels = RatingCategory.objects.filter(pk__in=missing).values_list(
+                "label", flat=True
             )
+            raise forms.ValidationError(f"A score is required for: {', '.join(missing_labels)}.")
 
 
 class IssueReportForm(forms.ModelForm):
@@ -80,7 +105,10 @@ class IssueReportForm(forms.ModelForm):
 
     class Meta:
         model = IssueReport
-        fields = ["title", "description"]
+        fields = ["title", "category", "description"]
+        help_texts = {
+            "description": "Describe the building issue without exact apartment numbers or private personal information."
+        }
         widgets = {
             "description": forms.Textarea(attrs={"rows": 4, "maxlength": 2000}),
         }
