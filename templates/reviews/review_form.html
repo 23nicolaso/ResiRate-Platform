@@ -22,7 +22,7 @@
 
         <fieldset class="mb-4">
           <legend class="h5">Ratings</legend>
-          <p class="small text-body-secondary">Rate every category from 1 (very poor) to 5 (excellent).</p>
+          <p class="small text-body-secondary">Rate from 1 (very poor) to 5 (excellent). For elevators, packages, parking, and amenities, select “Not applicable / no experience” when you cannot rate them. These choices do not affect averages.</p>
           {{ ratings_formset.management_form }}
           {% for error in ratings_formset.non_form_errors %}
             <div class="alert alert-danger" role="alert">{{ error }}</div>
@@ -32,17 +32,11 @@
             <div class="mb-3">
               {% for category in rating_form.category.field.queryset %}
                 {% if category.pk|stringformat:"s" == rating_form.category.value|stringformat:"s" %}
-                  <div class="form-label mb-1" id="{{ rating_form.prefix }}-label">{{ category.label }}</div>
+                  <label class="form-label mb-1" for="{{ rating_form.score.id_for_label }}">{{ category.label }}</label>
                 {% endif %}
               {% endfor %}
-              <div class="score-picker btn-group flex-wrap" role="radiogroup" aria-labelledby="{{ rating_form.prefix }}-label">
-                {% for n in "12345" %}
-                  <input type="radio" class="btn-check" name="{{ rating_form.score.html_name }}"
-                         id="{{ rating_form.prefix }}-score-{{ n }}" value="{{ n }}" autocomplete="off" required
-                         {% if rating_form.score.value|stringformat:"s" == n %}checked{% endif %}>
-                  <label class="btn btn-outline-primary" for="{{ rating_form.prefix }}-score-{{ n }}">{{ n }}</label>
-                {% endfor %}
-              </div>
+              <div class="rr-field">{{ rating_form.score }}</div>
+              {% for error in rating_form.category.errors %}<div class="text-danger" role="alert">{{ error }}</div>{% endfor %}
               {% for error in rating_form.score.errors %}
                 <div class="invalid-feedback d-block">{{ error }}</div>
               {% endfor %}
@@ -51,6 +45,9 @@
         </fieldset>
 
         {% include "components/form_field.html" with field=form.body %}
+        {% include "components/form_field.html" with field=form.floor_band %}
+        {% include "components/form_field.html" with field=form.orientation %}
+        {% include "components/content_notice.html" %}
 
         <div class="d-flex flex-wrap gap-2">
           <button type="submit" class="btn btn-primary">{% if review %}Save changes{% else %}Submit review{% endif %}</button>
