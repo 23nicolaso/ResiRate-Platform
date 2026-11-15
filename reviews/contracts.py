@@ -1,7 +1,7 @@
 """Sample request/response JSON for review and issue report endpoints.
 
-Single source of truth for the placeholder views' `contract` payloads and
-for docs/api/reviews_issues.md. Keep both in sync with this module.
+Illustrative future JSON API only. Implemented browser routes use Django
+forms documented in docs/api/reviews_issues.md; these are not active endpoints.
 """
 
 RATING_CATEGORIES = [
@@ -10,6 +10,10 @@ RATING_CATEGORIES = [
     {"key": "noise", "label": "Noise Level", "display_order": 3},
     {"key": "management", "label": "Management Responsiveness", "display_order": 4},
     {"key": "safety", "label": "Safety & Security", "display_order": 5},
+    {"key": "elevator", "label": "Elevator Reliability", "display_order": 6, "allows_na": True},
+    {"key": "packages", "label": "Package & Mail Services", "display_order": 7, "allows_na": True},
+    {"key": "parking", "label": "Parking", "display_order": 8, "allows_na": True},
+    {"key": "amenities", "label": "Building Amenities", "display_order": 9, "allows_na": True},
 ]
 
 RATING_SCALE = {"min": 1, "max": 5, "meaning": {1: "Very poor", 5: "Excellent"}}
@@ -81,14 +85,16 @@ REVIEW_DELETE = {
 
 ISSUE_CREATE = {
     "request": {
-        "title": "No heat in unit 4B",
+        "title": "No heat in the building",
+        "category": "maintenance",
         "description": "Heat has been out since Monday, super has not responded.",
     },
     "response_201": {
         "id": 18,
         "building_id": 7,
         "reporter": "jdoe",
-        "title": "No heat in unit 4B",
+        "title": "No heat in the building",
+        "category": "maintenance",
         "description": "Heat has been out since Monday, super has not responded.",
         "status": "open",
         "created_at": "2026-11-01T18:40:00Z",
@@ -102,7 +108,8 @@ ISSUE_CREATE = {
 
 ISSUE_EDIT = {
     "request": {
-        "title": "No heat in unit 4B",
+        "title": "No heat in the building",
+        "category": "maintenance",
         "description": "Heat restored Wednesday; filing for the record.",
     },
     "response_200": {**ISSUE_CREATE["response_201"], "status": "open"},

@@ -2,7 +2,7 @@ from django.db import migrations
 
 # Inlined rather than imported from reviews.contracts: data migrations must
 # stay self-contained so they replay the same way even if contracts.py
-# changes later. Keep this list in sync with reviews.contracts.RATING_CATEGORIES.
+# changes later. This is the original category snapshot; later migrations add categories.
 RATING_CATEGORIES = [
     {"key": "maintenance", "label": "Maintenance & Repairs", "display_order": 1},
     {"key": "cleanliness", "label": "Cleanliness", "display_order": 2},

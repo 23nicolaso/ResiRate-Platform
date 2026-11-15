@@ -16,6 +16,7 @@ class RatingCategoryAdmin(admin.ModelAdmin):
 
 @admin.register(Review)
 class ReviewAdmin(admin.ModelAdmin):
+    readonly_fields = ["is_hidden"]
     list_display = ["building", "author", "overall_rating", "created_at"]
     list_filter = ["building"]
     inlines = [RatingInline]
@@ -23,5 +24,6 @@ class ReviewAdmin(admin.ModelAdmin):
 
 @admin.register(IssueReport)
 class IssueReportAdmin(admin.ModelAdmin):
+    readonly_fields = ["is_hidden"]
     list_display = ["title", "building", "reporter", "status", "created_at"]
     list_filter = ["status", "building"]
