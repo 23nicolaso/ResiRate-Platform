@@ -1,11 +1,62 @@
 {% extends "base.html" %}
+
 {% block title %}My account{% endblock %}
+
 {% block content %}
-  <h1 class="h3">My account</h1>
-  <p>Signed in as <strong>{{ user.username }}</strong>.</p>
-  <div class="d-flex flex-wrap gap-3">
-    <a class="btn btn-primary" href="{% url 'accounts:my_reviews' %}">My reviews ({{ review_count }})</a>
-    <a class="btn btn-outline-primary" href="{% url 'accounts:my_issues' %}">My issue reports ({{ issue_count }})</a>
-    <a class="btn btn-outline-secondary" href="{% url 'buildings:search' %}">Find a building</a>
+  <h1>Your account</h1>
+  <p class="text-muted">Signed in as {{ user.username }}.</p>
+
+  <div class="row g-3 mb-4">
+    <div class="col-sm-6">
+      <div class="card">
+        <div class="card-body">
+          <h2 class="h5">Reviews</h2>
+          <p class="display-6 mb-1">{{ review_count }}</p>
+          <a href="{% url 'accounts:my_reviews' %}">View your reviews</a>
+        </div>
+      </div>
+    </div>
+    <div class="col-sm-6">
+      <div class="card">
+        <div class="card-body">
+          <h2 class="h5">Issue reports</h2>
+          <p class="display-6 mb-1">{{ issue_count }}</p>
+          <a href="{% url 'accounts:my_issues' %}">View your issue reports</a>
+        </div>
+      </div>
+    </div>
   </div>
+
+  <h2 class="h5">Recent reviews</h2>
+  <ul class="list-group mb-4">
+    {% for review in reviews %}
+      <li class="list-group-item">
+        <a href="{% url 'buildings:detail' review.building.pk %}">
+          {{ review.building.address }}
+        </a>
+        <span class="text-muted">
+          — {% with score=review.overall_rating %}{% if score %}{{ score }}/5{% else %}No rating{% endif %}{% endwith %}
+          on {{ review.created_at|date:"M j, Y" }}
+        </span>
+      </li>
+    {% empty %}
+      <li class="list-group-item">You have not written any reviews yet.</li>
+    {% endfor %}
+  </ul>
+
+  <h2 class="h5">Recent issue reports</h2>
+  <ul class="list-group">
+    {% for issue in issues %}
+      <li class="list-group-item">
+        <a href="{% url 'buildings:detail' issue.building.pk %}">
+          {{ issue.building.address }}
+        </a>
+        <span class="text-muted">
+          — {{ issue.title }} ({{ issue.get_status_display }})
+        </span>
+      </li>
+    {% empty %}
+      <li class="list-group-item">You have not filed any issue reports yet.</li>
+    {% endfor %}
+  </ul>
 {% endblock %}

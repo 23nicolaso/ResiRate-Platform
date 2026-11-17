@@ -4,6 +4,7 @@
   <a href="{% url 'accounts:dashboard' %}">My account</a>
   <h1 class="h3 mt-3">My issue reports</h1>
   {% for issue in issues %}
+    {% if issue.is_hidden %}<p class="text-danger">Removed from public view by moderation. Editing does not restore visibility.</p>{% endif %}
     <article class="card card-body mb-3">
       <h2 class="h5">{{ issue.title }}</h2>
       <p><a href="{% url 'buildings:detail' issue.building_id %}">{{ issue.building.address }}</a> &middot; {{ issue.get_status_display }}</p>
