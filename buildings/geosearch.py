@@ -1,5 +1,6 @@
 """Adapter for NYC Planning's public GeoSearch API."""
 
+import hashlib
 import json
 import ssl
 from dataclasses import dataclass
@@ -8,15 +9,14 @@ from urllib.parse import urlencode
 from urllib.request import urlopen
 
 import truststore
+from django.core.cache import cache
 
 BASE_URL = "https://geosearch.planninglabs.nyc/v2"
 SEARCH_ENDPOINT = "search"
 AUTOCOMPLETE_ENDPOINT = "autocomplete"
-REQUEST_TIMEOUT_SECONDS = 5
+REQUEST_TIMEOUT_SECONDS = 1.5
 RESULT_LIMIT = 10
-SERVICE_ERROR_MESSAGE = (
-    "Address search is temporarily unavailable. Please try again shortly."
-)
+SERVICE_ERROR_MESSAGE = "Address search is temporarily unavailable. Please try again shortly."
 
 # GeoSearch response field names.
 FEATURES_FIELD = "features"
@@ -52,15 +52,24 @@ def search_addresses(query, *, autocomplete=False):
     if not query:
         return []
 
+    cache_key = (
+        "geosearch:" + hashlib.sha256(f"{autocomplete}:{query.casefold()}".encode()).hexdigest()
+    )
+    cached = cache.get(cache_key)
+    if cached is not None:
+        return cached
+
     endpoint = AUTOCOMPLETE_ENDPOINT if autocomplete else SEARCH_ENDPOINT
-    
+
     try:
         payload = _request_addresses(query, endpoint)
         features = _require_mapping(payload)[FEATURES_FIELD]
-        
+
         if not isinstance(features, list):
             raise ValueError("Expected a list of address features")
-        return [_parse_address(feature) for feature in features]
+        addresses = [_parse_address(feature) for feature in features]
+        cache.set(cache_key, addresses, 60)
+        return addresses
     except (URLError, OSError, KeyError, TypeError, ValueError) as exc:
         raise ThirdPartyServiceError(SERVICE_ERROR_MESSAGE) from exc
 

@@ -3,6 +3,7 @@ from io import BytesIO
 from unittest.mock import patch
 from urllib.error import URLError
 
+from django.core.cache import cache
 from django.test import Client, RequestFactory, SimpleTestCase, TestCase
 
 from .geosearch import AddressResult, ThirdPartyServiceError, search_addresses
@@ -11,14 +12,19 @@ from .views import address_suggestion, search
 
 
 class GeoSearchTests(SimpleTestCase):
+    def setUp(self):
+        cache.clear()
+
     @patch("buildings.geosearch.urlopen")
     def test_maps_provider_results(self, opener):
-        opener.return_value = BytesIO(b'{"features":[{"properties":{"label":"120 Broadway, Manhattan","name":"120 Broadway","borough":"Manhattan","postalcode":"10271"}}]}')
+        opener.return_value = BytesIO(
+            b'{"features":[{"properties":{"label":"120 Broadway, Manhattan","name":"120 Broadway","borough":"Manhattan","postalcode":"10271"}}]}'
+        )
         result = search_addresses("120 Broadway")[0]
         self.assertEqual(result.address, "120 Broadway")
         self.assertEqual(result.borough, "Manhattan")
         self.assertEqual(result.zip_code, "10271")
-        self.assertEqual(opener.call_args.kwargs["timeout"], 5)
+        self.assertEqual(opener.call_args.kwargs["timeout"], 1.5)
         context = opener.call_args.kwargs["context"]
         self.assertTrue(context.check_hostname)
         self.assertEqual(context.verify_mode, ssl.CERT_REQUIRED)
@@ -33,7 +39,7 @@ class GeoSearchTests(SimpleTestCase):
 
     @patch("buildings.geosearch.urlopen")
     def test_invalid_responses_are_translated(self, opener):
-        for body in (b'not json', b'{"features":null}', b'{"features":[{}]}'):
+        for body in (b"not json", b'{"features":null}', b'{"features":[{}]}'):
             with self.subTest(body=body):
                 opener.return_value = BytesIO(body)
                 with self.assertRaises(ThirdPartyServiceError):
@@ -48,7 +54,7 @@ class GeoSearchTests(SimpleTestCase):
     @patch("buildings.views.Building")
     @patch("buildings.views.search_addresses")
     def test_search_displays_friendly_failure(self, lookup, building, logger):
-        building.objects.filter.return_value.__getitem__.return_value = []
+        building.objects.annotate.return_value.filter.return_value.__getitem__.return_value = []
         lookup.side_effect = ThirdPartyServiceError("Address search is temporarily unavailable.")
         response = search(RequestFactory().get("/", {"q": "Broadway"}))
         self.assertContains(response, "Address search is temporarily unavailable.")
@@ -58,18 +64,25 @@ class GeoSearchTests(SimpleTestCase):
     @patch("buildings.views.search_addresses")
     def test_search_displays_city_addresses(self, lookup, building):
         from .geosearch import AddressResult
-        building.objects.filter.return_value.__getitem__.return_value = []
-        lookup.return_value = [AddressResult("120 Broadway, Manhattan", "120 Broadway", "Manhattan", "10271")]
+
+        building.objects.annotate.return_value.filter.return_value.__getitem__.return_value = []
+        lookup.return_value = [
+            AddressResult("120 Broadway, Manhattan", "120 Broadway", "Manhattan", "10271")
+        ]
         response = search(RequestFactory().get("/", {"q": "120 Broadway"}))
         self.assertContains(response, "120 Broadway, Manhattan")
 
 
-
-
-
 class AddressEndpointTests(TestCase):
     def setUp(self):
-        self.address = AddressResult("87 WHITE STREET, New York", "87 WHITE STREET", "Manhattan", "10013", "nycpad:venue:14047", "1001870")
+        self.address = AddressResult(
+            "87 WHITE STREET, New York",
+            "87 WHITE STREET",
+            "Manhattan",
+            "10013",
+            "nycpad:venue:14047",
+            "1001870",
+        )
         self.token = address_suggestion(self.address)["selection_token"]
 
     @patch("buildings.views.search_addresses")
@@ -80,10 +93,15 @@ class AddressEndpointTests(TestCase):
         self.assertIn("selection_token", response.json()["suggestions"][0])
         lookup.assert_called_once_with("87 white", autocomplete=True)
         lookup.reset_mock()
-        self.assertEqual(self.client.get("/api/addresses/suggestions/?q=a").json(), {"suggestions": []})
+        self.assertEqual(
+            self.client.get("/api/addresses/suggestions/?q=a").json(), {"suggestions": []}
+        )
         lookup.assert_not_called()
 
-    @patch("buildings.views.search_addresses", side_effect=ThirdPartyServiceError("Address search is temporarily unavailable."))
+    @patch(
+        "buildings.views.search_addresses",
+        side_effect=ThirdPartyServiceError("Address search is temporarily unavailable."),
+    )
     @patch("buildings.views.logger")
     def test_provider_failure_returns_503(self, logger, lookup):
         self.assertEqual(self.client.get("/api/addresses/suggestions/?q=white").status_code, 503)
@@ -96,20 +114,36 @@ class AddressEndpointTests(TestCase):
         self.assertEqual(Building.objects.count(), 1)
 
     def test_existing_building_is_reused(self):
-        building = Building.objects.create(address="87 White Street", borough="Manhattan", zip_code="10013")
-        response = self.client.post("/buildings/resolve/", {"selection_token": self.token}, content_type="application/json")
+        building = Building.objects.create(
+            address="87 White Street", borough="Manhattan", zip_code="10013"
+        )
+        response = self.client.post(
+            "/buildings/resolve/", {"selection_token": self.token}, content_type="application/json"
+        )
         self.assertEqual(response.json()["building_id"], building.pk)
         self.assertEqual(Building.objects.count(), 1)
 
     def test_invalid_and_expired_tokens(self):
         for payload in ({}, {"selection_token": self.token + "tampered"}, []):
-            self.assertEqual(self.client.post("/buildings/resolve/", payload, content_type="application/json").status_code, 400)
+            self.assertEqual(
+                self.client.post(
+                    "/buildings/resolve/", payload, content_type="application/json"
+                ).status_code,
+                400,
+            )
         with patch("django.core.signing.time.time", return_value=1):
             expired = address_suggestion(self.address)["selection_token"]
-        self.assertEqual(self.client.post("/buildings/resolve/", {"selection_token": expired}).status_code, 400)
+        self.assertEqual(
+            self.client.post("/buildings/resolve/", {"selection_token": expired}).status_code, 400
+        )
         self.assertEqual(Building.objects.count(), 0)
 
     def test_methods_and_csrf(self):
         self.assertEqual(self.client.get("/buildings/resolve/").status_code, 405)
         self.assertEqual(self.client.post("/api/addresses/suggestions/").status_code, 405)
-        self.assertEqual(Client(enforce_csrf_checks=True).post("/buildings/resolve/", {"selection_token": self.token}).status_code, 403)
+        self.assertEqual(
+            Client(enforce_csrf_checks=True)
+            .post("/buildings/resolve/", {"selection_token": self.token})
+            .status_code,
+            403,
+        )
