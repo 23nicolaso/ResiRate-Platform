@@ -7,6 +7,7 @@
     <article class="card card-body mb-3">
       <h2 class="h5"><a href="{% url 'buildings:detail' review.building_id %}">{{ review.building.address }}</a></h2>
       <p>{{ review.body|linebreaksbr }}</p>
+      {% if review.is_hidden %}<p class="text-danger">Removed from public view by moderation. Editing does not restore visibility.</p>{% endif %}
       <div class="d-flex gap-2">
         <a class="btn btn-outline-secondary" href="{% url 'reviews:review_edit' review.pk %}">Edit</a>
         <a class="btn btn-outline-danger" href="{% url 'reviews:review_delete' review.pk %}">Delete</a>
