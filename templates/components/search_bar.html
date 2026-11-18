@@ -8,7 +8,6 @@ Without JavaScript it still submits a normal GET search.
       data-address-search
       data-suggest-url="{% url 'buildings:address_suggestions' %}"
       data-resolve-url="{% url 'buildings:resolve_address' %}">
-  {% csrf_token %}
   <label for="address" class="form-label">NYC street address</label>
   <div class="input-group">
     <input

@@ -12,5 +12,6 @@ Usage: {% include "components/building_card.html" with building=building %}
     <p class="card-text text-body-secondary small mb-0">
       {{ building.borough }}{% if building.zip_code %}, NY {{ building.zip_code }}{% endif %}
     </p>
+    <p class="small mt-2 mb-0">{% if building.average_rating != None %}Overall: {{ building.average_rating|floatformat:1 }}/5{% else %}No ratings yet{% endif %}</p>
   </div>
 </article>

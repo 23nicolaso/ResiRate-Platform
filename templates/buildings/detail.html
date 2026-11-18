@@ -21,13 +21,12 @@
     </div>
   </header>
 
-  {% with reviews=building.reviews.all issues=building.issue_reports.all %}
     <div class="row g-4">
       <div class="col-lg-4">
         <section class="card" aria-labelledby="ratings-heading">
           <div class="card-body">
             <h2 id="ratings-heading" class="h5">Resident ratings</h2>
-            {% if reviews %}
+            {% if average_rating != None %}
               {% if average_rating %}
                 <p class="mb-2">
                   {% include "components/rating_display.html" with score=average_rating label="Overall" %}
@@ -39,6 +38,12 @@
             {% else %}
               <p class="mb-0">Insufficient rating information.</p>
             {% endif %}
+            <dl class="mt-3 mb-0">
+              {% for category in rating_categories %}
+                <dt class="small">{{ category.label }}</dt>
+                <dd>{% if category.average_rating != None %}{{ category.average_rating|floatformat:1 }}/5{% else %}No ratings yet{% endif %}</dd>
+              {% endfor %}
+            </dl>
           </div>
         </section>
       </div>
@@ -56,9 +61,10 @@
                   </small>
                 </div>
                 {% if review.body %}<p class="card-text">{{ review.body|linebreaksbr }}</p>{% endif %}
+                {% if review.floor_band or review.orientation %}<p class="small text-body-secondary">{{ review.get_floor_band_display }}{% if review.floor_band and review.orientation %} · {% endif %}{{ review.get_orientation_display }}</p>{% endif %}
                 <ul class="list-inline small mb-0">
                   {% for rating in review.ratings.all %}
-                    <li class="list-inline-item me-3">{{ rating.category.label }}: <strong>{{ rating.score }}</strong>/5</li>
+                    <li class="list-inline-item me-3">{{ rating.category.label }}: {% if rating.score != None %}<strong>{{ rating.score }}</strong>/5{% else %}Not applicable / no experience{% endif %}</li>
                   {% endfor %}
                 </ul>
                 {% if user == review.author %}
@@ -67,6 +73,7 @@
                     <a class="btn btn-sm btn-outline-danger" href="{% url 'reviews:review_delete' review.pk %}">Delete</a>
                   </div>
                 {% endif %}
+                <a class="d-inline-block mt-2 small" href="{% url 'moderation:report_review' review.pk %}">Report this review</a>
               </div>
             </article>
           {% empty %}
@@ -77,8 +84,11 @@
         <section aria-labelledby="issues-heading">
           <h2 id="issues-heading" class="h4">Reported issues</h2>
           {% if issues %}
+            {% regroup issues by get_category_display as issue_groups %}
+            {% for group in issue_groups %}
+            <h3 class="h5 mt-3">{{ group.grouper }}</h3>
             <ul class="list-group">
-              {% for issue in issues %}
+              {% for issue in group.list %}
                 <li class="list-group-item">
                   <div class="d-flex flex-wrap justify-content-between gap-2">
                     <strong>{{ issue.title }}</strong>
@@ -96,14 +106,15 @@
                       <a class="btn btn-sm btn-outline-danger" href="{% url 'reviews:issue_delete' issue.pk %}">Delete</a>
                     </div>
                   {% endif %}
+                  <a class="d-block mt-2 small" href="{% url 'moderation:report_issue' issue.pk %}">Report this issue</a>
                 </li>
               {% endfor %}
             </ul>
+            {% endfor %}
           {% else %}
             {% include "components/empty_state.html" with message="No issues have been reported for this building." %}
           {% endif %}
         </section>
       </div>
     </div>
-  {% endwith %}
 {% endblock %}
