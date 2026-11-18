@@ -16,7 +16,7 @@
   }
 
   function resolveAndGo(form, token, statusEl) {
-    setStatus(statusEl, "");
+    setStatus(statusEl, "Opening building…");
     return window.ResiRate.postJson(form.dataset.resolveUrl, { selection_token: token })
       .then(function (response) {
         return response.json().then(function (data) {
@@ -132,7 +132,12 @@
         });
     }, 250);
 
-    input.addEventListener("input", lookup);
+    input.addEventListener("input", function () {
+      latestQuery = input.value.trim();
+      close();
+      setStatus(statusEl, latestQuery.length >= MIN_CHARS ? "Searching addresses…" : "");
+      lookup();
+    });
 
     input.addEventListener("keydown", function (e) {
       var open = !list.classList.contains("d-none") && items.length;
@@ -167,7 +172,7 @@
       btn.addEventListener("click", function () {
         var label = btn.dataset.openAddress;
         btn.disabled = true;
-        setStatus(statusEl, "");
+        setStatus(statusEl, "Opening building…");
         fetchSuggestions(form, label)
           .then(function (suggestions) {
             var match = suggestions.filter(function (s) { return s.label === label; })[0] || suggestions[0];
