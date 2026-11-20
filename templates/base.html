@@ -38,6 +38,7 @@
         </ul>
 
         <ul class="navbar-nav">
+          {% if perms.moderation.moderate_content %}<li class="nav-item"><a class="nav-link" href="{% url 'moderation:queue' %}">Moderation</a></li>{% endif %}
           {% if user.is_authenticated %}
             <li class="nav-item">
               <a class="nav-link" href="{% url 'accounts:dashboard' %}">My account</a>
@@ -77,6 +78,7 @@
     <div class="container d-flex flex-column flex-sm-row justify-content-between gap-2 small text-body-secondary">
       <span>&copy; {% now "Y" %} ResiRate · Resident reviews of NYC buildings</span>
       <span>Reviews reflect residents' own experiences.</span>
+      <span><a href="{% url 'terms' %}">Terms</a> · <a href="{% url 'guidelines' %}">Content guidelines</a></span>
     </div>
   </footer>
 

@@ -5,6 +5,10 @@
   --rr-star-empty: #d0d4d9;
 }
 
+main, .card, .list-group-item { overflow-wrap: anywhere; }
+select, input, textarea { max-width: 100%; }
+:focus-visible { outline: 3px solid #084298; outline-offset: 3px; }
+
 .site-footer {
   font-size: 0.875rem;
 }

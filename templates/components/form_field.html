@@ -10,7 +10,7 @@ static/js/main.js adds Bootstrap's form-control / is-invalid classes to the widg
   </label>
   {{ field }}
   {% if field.help_text %}
-    <div class="form-text">{{ field.help_text|safe }}</div>
+    <div class="form-text" id="{{ field.auto_id }}_helptext">{{ field.help_text|safe }}</div>
   {% endif %}
   {% for error in field.errors %}
     <div class="invalid-feedback d-block">{{ error }}</div>
