@@ -55,6 +55,23 @@
         }
       });
     });
+    document.querySelectorAll("form").forEach(function (form) {
+      var status = document.createElement("p");
+      status.setAttribute("role", "status");
+      status.setAttribute("aria-live", "polite");
+      status.className = "small mt-2 mb-0";
+      form.appendChild(status);
+      form.addEventListener("submit", function () {
+        form.setAttribute("aria-busy", "true");
+        status.textContent = form.method.toLowerCase() === "get" ? "Searching…" : "Saving…";
+        form.querySelectorAll("button[type=submit]").forEach(function (button) { button.disabled = true; });
+      });
+      window.addEventListener("pageshow", function () {
+        form.removeAttribute("aria-busy");
+        status.textContent = "";
+        form.querySelectorAll("button[type=submit]").forEach(function (button) { button.disabled = false; });
+      });
+    });
   }
 
   if (document.readyState === "loading") {

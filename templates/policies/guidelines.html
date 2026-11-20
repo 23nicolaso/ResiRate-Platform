@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Content guidelines{% endblock %}
+{% block content %}
+<article class="col-lg-8 mx-auto"><h1>Content guidelines</h1>
+<p>Help others understand living conditions by sharing relevant, specific experiences. These guidelines apply equally to reviews and issue reports from every user.</p>
+<ul><li>Describe your own experience. Distinguish observations from opinions and avoid knowingly false or misleading claims.</li><li>Keep feedback about the building and services. Do not harass, threaten, discriminate, or target individuals.</li><li>Do not include exact apartment numbers, phone numbers, email addresses, or other private identifying details.</li><li>Do not post spam, advertising, repeated promotional content, or material you do not have permission to share.</li><li>Use the rating scale consistently: 1 is very poor and 5 is excellent. For supported optional categories, choose “Not applicable / no experience” instead of guessing.</li></ul>
+<h2 class="h4">Report a concern</h2><p>Use “Report this review” or “Report this issue” on a building profile. Select a reason and optionally provide details. Your report is confidential and its identity is not shown to the content author.</p>
+<h2 class="h4">Moderation decisions</h2><p>Authorized moderators review the reported and current content against these guidelines. They remove violating content or dismiss reports that do not warrant removal. A report alone does not automatically hide content. Decisions record the moderator and time. Authors may edit their content, but edits do not automatically restore a removed item.</p>
+<p>See the <a href="{% url 'terms' %}">terms of use</a> for account, contribution, and prototype information.</p></article>
+{% endblock %}
