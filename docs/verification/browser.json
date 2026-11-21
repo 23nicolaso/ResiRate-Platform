@@ -1,0 +1,56 @@
+{
+  "date": "2026-11-19",
+  "provider": "simulated NYC addresses",
+  "results": [
+    {
+      "engine": "Chromium",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "pages_checked": 12,
+      "keyboard_actions": true,
+      "horizontal_overflow": false,
+      "unlabelled_controls": 0,
+      "javascript_errors": [],
+      "flows": [
+        "guest search",
+        "keyboard autocomplete",
+        "registration",
+        "login/logout",
+        "create/edit/delete review",
+        "create/edit/delete issue",
+        "report content",
+        "deny nonmoderator",
+        "remove/dismiss content",
+        "empty ratings",
+        "terms/guidelines"
+      ]
+    },
+    {
+      "engine": "Chromium",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "pages_checked": 12,
+      "keyboard_actions": true,
+      "horizontal_overflow": false,
+      "unlabelled_controls": 0,
+      "javascript_errors": [],
+      "flows": [
+        "guest search",
+        "keyboard autocomplete",
+        "registration",
+        "login/logout",
+        "create/edit/delete review",
+        "create/edit/delete issue",
+        "report content",
+        "deny nonmoderator",
+        "remove/dismiss content",
+        "empty ratings",
+        "terms/guidelines"
+      ]
+    }
+  ]
+}

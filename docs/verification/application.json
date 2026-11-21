@@ -1,0 +1,11 @@
+{
+  "date": "2026-11-19",
+  "django_tests": {"discovered": 59, "passed": 58, "skipped": 1, "skip_reason": "HTTP benchmark is opt-in and was run separately"},
+  "system_check": "passed",
+  "migration_check": "no changes detected",
+  "ruff": "passed",
+  "http_benchmark": "passed separately; see performance.json",
+  "browser_checks": "passed; see browser.json",
+  "live_provider": "two successful read-only queries; see address-provider.json",
+  "human_acceptance": "pending"
+}
