@@ -51,7 +51,7 @@ View startup errors with `docker compose logs -f web`. Use `docker compose stop`
 3. Create CSS files under `static/css/` and JavaScript files under `static/js/` as needed. Bootstrap CSS is already included in `base.html`. Load your own files with Django's `{% static %}` tag as shown below.
 4. Save changes and refresh the browser. Open pages through Django's URL, rather than opening HTML files directly or using VS Code Live Server, so template tags render correctly.
 5. To see sample building data, create a superuser using the command above and add buildings through `/admin/`. Your local database starts independently of other teammates' databases.
-6. For a new page, agree with the backend developer on its route name, template filename, context variables, form fields, and error messages. Use the route/page example below to connect a template. Moderation routes still return 501; account, review, and issue-report routes are implemented. Have the backend developer connect the view when the page is ready, or agree on a temporary GET-only preview using sample data.
+6. For a new page, agree with the backend developer on its route name, template filename, context variables, form fields, and error messages. Use the route/page example below to connect a template. Accounts, contributions, reporting, and moderation are implemented; see docs/frontend/templates.md for view contracts.
 7. Before submitting changes, check desktop/mobile layouts, keyboard navigation, labels, and empty/error states. Commit templates, CSS, and JavaScript on your feature branch and open a pull request.
 
 Use named links such as `{% url 'accounts:login' %}`. Forms that submit changes use POST and include `{% csrf_token %}`. Check with the backend developer before choosing field names; the view/form must accept those same names.
@@ -62,9 +62,9 @@ Use named links such as `{% url 'accounts:login' %}`. Forms that submit changes 
 2. Find the feature's route in its app's `urls.py` and its handler in `views.py`. Apps are `accounts`, `buildings`, `reviews`, and `moderation`; `config/urls.py` connects them. The route inventory below lists the existing scaffold.
 3. Agree on the template/context/form contract with the frontend developer. Implement the view, validation, and database operations, replacing its `not_implemented(...)` response. Put shared custom error responses in `config/errors.py`.
 4. Add login, ownership, and moderation permission checks as appropriate. Keep GET requests read-only; perform mutations through POST. Keep private account data out of public responses.
-5. When changing models, follow Change database tables below and commit the generated migrations. Review, rating, and issue-report models are concrete; moderation models remain abstract outlines. Use `settings.AUTH_USER_MODEL` for relationships to users.
+5. When changing models, follow Change database tables below and commit the generated migrations. Review, rating, issue-report, content-report, and moderation-action models are concrete. Use `settings.AUTH_USER_MODEL` for relationships to users.
 6. If adding a Python dependency, add a pinned compatible version to `requirements.txt`, then run `docker compose up --build -d`.
-7. Add tests for the feature and run the commands below before opening a pull request. `config/tests.py` checks the remaining moderation placeholders; account and contribution tests cover implemented behavior and permissions.
+7. Add tests for the feature and run the commands below before opening a pull request. Tests cover accounts, contributions, moderation, permissions, aggregates, and injected database failures. GitHub Actions runs linting, system/migration checks, and application tests on pushes and pull requests. Repository maintainers must separately configure required peer review and branch protection.
 
 ```powershell
 docker compose exec web python manage.py check
@@ -148,13 +148,13 @@ Commit the generated migration files so teammates can apply the same changes. Us
 
 Run `docker compose exec web python manage.py check` and `docker compose exec web python manage.py test`. Commit source code and migrations. Keep `.env`, `.venv/`, and private credentials out of Git. The credentials in Compose and Django's development server are for local development only.
 
-## Backend route scaffold
+## Backend routes
 
 Shared custom error responses belong in `config/errors.py`. Views import `not_implemented` from that module for unfinished features.
 
-Search, building profiles, registration, login/logout, account pages, and review/issue-report forms are implemented. Only moderation routes below remain HTTP 501 placeholders. Account and contribution pages require login, and edit/delete operations require ownership. POST requests use standard Django CSRF protection. Successful form submissions redirect to the building profile; validation errors re-render the form with HTTP 400, and duplicate review submissions return 409. Logging in preserves a safe local `next` destination.
+Search, profiles, accounts, contributions, content reports, and moderation routes are implemented. Account and contribution pages require login, and edit/delete operations require ownership. POST requests use Django CSRF protection. Successful contributions redirect to the profile; invalid submissions return 400, duplicate reviews/reports return 409, and handled database write failures return a clear 503 error. Login preserves a safe local `next` destination.
 
-These are Django page/form routes: GET displays information or a form; POST performs changes. Deletion GET requests will only display confirmation when implemented. Registration/login are public; account/contribution/reporting actions require login; moderation queue/detail/resolution require explicit moderation permission.
+These are Django page/form routes: GET displays information or a form; POST performs changes. Deletion GET requests display confirmation. Registration/login are public; account/contribution/reporting actions require login; moderation queue/detail/resolution require `moderation.moderate_content`. Superusers have this permission; other designated moderators can receive it through the Django admin user permissions page.
 
 | Path | Methods | Purpose |
 | --- | --- | --- |
@@ -179,9 +179,19 @@ These are Django page/form routes: GET displays information or a form; POST perf
 | `/moderation/reports/<pk>/resolve/` | POST | Keep/remove content and resolve flags |
 | `/admin/` | Django admin | Existing administration interface |
 
-Profile pages will include public reviews, ratings, and dated issue reports; those do not need separate routes initially. Rating updates belong to review submissions, and aggregate calculation belongs in backend logic. External public-data integration remains optional and has no public mutation route.
+Profiles display visible reviews, overall/category rating averages, and issues grouped by category and date. Search results include overall ratings. Rating changes and moderation removal affect aggregates on the next request. `/terms/` and `/guidelines/` describe contribution and moderation policies. GeoSearch supplies addresses; supplemental HPD/311 information is deferred.
 
-`reviews/models.py` defines concrete Review, RatingCategory, Rating, and IssueReport models. Reviews require one integer score from 1 to 5 for each seeded category and allow one review per user/building. Review text and all scores save atomically. Building profiles display the current mean rating. `moderation/models.py` still outlines abstract ContentReport and ModerationAction placeholders.
+Reviews allow one contribution per user/building and save text/context/scores atomically. Maintenance, cleanliness, noise, management, and safety require 1–5 scores. Elevators, package/mail services, parking, and amenities allow “Not applicable / no experience”; NULL scores are excluded from averages. Existing scores are preserved by migrations. Broad floor ranges and orientation are optional. Content reports are confidential; moderators can keep/remove content with recorded decisions. Owner edits do not restore removed content.
+
+## Design and acceptance evidence
+
+- [Architecture and deployment](docs/architecture.md)
+- [Requirements and scenario traceability](docs/requirements.md)
+- [Verification commands and measurements](docs/verification/README.md)
+- [Representative user acceptance form](docs/verification/alpha-test.md)
+- Revised SSDS: `docs/ResiRate_SSDS_Design.docx` (source document preserved; team review pending)
+
+Cloud hosting is optional for the local prototype. Representative-user alpha testing, independent review, policy approval, and instructor acceptance require actual team/participant results and remain pending.
 
 
 ## Python linting

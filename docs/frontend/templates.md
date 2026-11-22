@@ -6,7 +6,7 @@ and Django's built-in auth forms, so the forms can be passed in unchanged.
 | Route (name) | Template | Context |
 | --- | --- | --- |
 | `buildings:search` | `buildings/search.html` | `query`, `buildings`, `addresses`, `search_error` (unchanged) |
-| `buildings:detail` | `buildings/detail.html` | `building` (required). Optional `average_rating` (float 1–5): shown as the building's overall score when provided. Reviews and issue reports are read from `building.reviews` / `building.issue_reports`. |
+| `buildings:detail` | `buildings/detail.html` | `building`, `average_rating`, `rating_categories` with `average_rating`, prefetched visible `reviews`, and visible `issues` ordered by category/date. Never read unfiltered related managers in public templates. |
 | `accounts:dashboard` | `accounts/dashboard.html` | `review_count`, `issue_count`; current user comes from the auth context processor |
 | `accounts:my_reviews` | `accounts/my_reviews.html` | `reviews` belonging to the current user |
 | `accounts:my_issues` | `accounts/my_issues.html` | `issues` belonging to the current user |
@@ -18,6 +18,9 @@ and Django's built-in auth forms, so the forms can be passed in unchanged.
 | `reviews:issue_create` | `reviews/issue_form.html` | `building`, `form` (`IssueReportForm`) |
 | `reviews:issue_edit` | `reviews/issue_form.html` | same as create, plus `issue` |
 | `reviews:issue_delete` (GET) | `reviews/issue_confirm_delete.html` | `issue` |
+| `moderation:report_review` / `report_issue` | `moderation/report_form.html` | `form`, `target` with building |
+| `moderation:queue` | `moderation/queue.html` | pending `reports`, each with `report_count` |
+| `moderation:report_detail` | `moderation/detail.html` | `report`, `related_reports`, `actions`, resolution `form`; moderator permission required |
 
 All forms POST back to their own route and include `{% csrf_token %}`.
 The ratings formset uses Django's default `form` prefix
