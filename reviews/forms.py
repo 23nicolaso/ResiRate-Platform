@@ -8,10 +8,16 @@ the database. Views use these forms for browser submissions.
 from django import forms
 
 from .models import MAX_SCORE, MIN_SCORE, IssueReport, RatingCategory, Review
+from .privacy import validate_public_text
 
 
 class ReviewForm(forms.ModelForm):
     """Validates the free-text portion of a review submission."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["body"].required = True
+        self.fields["body"].validators.append(validate_public_text)
 
     class Meta:
         model = Review
@@ -102,6 +108,11 @@ class ReviewRatingsFormSet(forms.formset_factory(RatingScoreForm, extra=0)):
 
 class IssueReportForm(forms.ModelForm):
     """Validates an issue report submission."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in ("title", "description"):
+            self.fields[field].validators.append(validate_public_text)
 
     class Meta:
         model = IssueReport
