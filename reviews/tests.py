@@ -67,9 +67,10 @@ class ReviewFormTests(TestCase):
         self.assertFalse(form.is_valid())
         self.assertIn("body", form.errors)
 
-    def test_blank_body_is_allowed(self):
-        form = ReviewForm(data={"body": ""})
-        self.assertTrue(form.is_valid())
+    def test_blank_body_is_rejected(self):
+        form = ReviewForm(data={"body": "   "})
+        self.assertFalse(form.is_valid())
+        self.assertIn("body", form.errors)
 
 
 class RatingScoreFormTests(TestCase):

@@ -117,6 +117,28 @@ class RequirementsTests(TestCase):
         self.assertNotContains(response, "Living experience")
         self.assertIsNone(response.context["average_rating"])
 
+    def test_review_rejects_labelled_unit_numbers(self):
+        response = self.client.post(self.url, self.data() | {"body": "I live in apartment #12B."})
+        self.assertContains(response, "Remove the exact apartment or unit number", status_code=400)
+        self.assertFalse(Review.objects.exists())
+
+    def test_public_profile_redacts_legacy_unit_numbers_and_hides_login_name(self):
+        self.client.post(self.url, self.data())
+        Review.objects.update(body="Noise in Apt. 12B")
+        IssueReport.objects.create(
+            building=self.building,
+            reporter=self.user,
+            title="Unit 19C leak",
+            description="Water from suite 20D",
+        )
+        self.client.logout()
+        response = self.client.get(reverse("buildings:detail", args=[self.building.pk]))
+        self.assertNotContains(response, "12B")
+        self.assertNotContains(response, "19C")
+        self.assertNotContains(response, "20D")
+        self.assertNotContains(response, ">" + self.user.username + " ?")
+        self.assertContains(response, "[unit omitted]", count=3)
+
     def test_script_input_is_escaped_and_issue_dates_categories_display(self):
         self.client.post(self.url, self.data() | {"body": "<script>alert('x')</script>"})
         IssueReport.objects.create(

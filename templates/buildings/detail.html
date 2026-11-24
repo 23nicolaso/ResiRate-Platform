@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load contribution_privacy %}
 
 {% block title %}{{ building.address }}{% endblock %}
 
@@ -57,10 +58,10 @@
                 <div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
                   {% include "components/rating_display.html" with score=review.overall_rating %}
                   <small class="text-body-secondary">
-                    {{ review.author.username }} · <time datetime="{{ review.created_at|date:'c' }}">{{ review.created_at|date:"M j, Y" }}</time>
+                    <time datetime="{{ review.created_at|date:'c' }}">{{ review.created_at|date:"M j, Y" }}</time>
                   </small>
                 </div>
-                {% if review.body %}<p class="card-text">{{ review.body|linebreaksbr }}</p>{% endif %}
+                {% if review.body %}<p class="card-text">{{ review.body|redact_unit_numbers|linebreaksbr }}</p>{% endif %}
                 {% if review.floor_band or review.orientation %}<p class="small text-body-secondary">{{ review.get_floor_band_display }}{% if review.floor_band and review.orientation %} · {% endif %}{{ review.get_orientation_display }}</p>{% endif %}
                 <ul class="list-inline small mb-0">
                   {% for rating in review.ratings.all %}
@@ -91,12 +92,12 @@
               {% for issue in group.list %}
                 <li class="list-group-item">
                   <div class="d-flex flex-wrap justify-content-between gap-2">
-                    <strong>{{ issue.title }}</strong>
+                    <strong>{{ issue.title|redact_unit_numbers }}</strong>
                     <span class="badge {% if issue.status == 'open' %}text-bg-warning{% else %}text-bg-success{% endif %} align-self-start">
                       {{ issue.get_status_display }}
                     </span>
                   </div>
-                  <p class="mb-1 mt-1">{{ issue.description|linebreaksbr }}</p>
+                  <p class="mb-1 mt-1">{{ issue.description|redact_unit_numbers|linebreaksbr }}</p>
                   <small class="text-body-secondary">
                     Reported <time datetime="{{ issue.created_at|date:'c' }}">{{ issue.created_at|date:"M j, Y" }}</time>
                   </small>
