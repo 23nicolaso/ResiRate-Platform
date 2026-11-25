@@ -9,6 +9,7 @@ import math
 import os
 import time
 from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime
 from pathlib import Path
 from unittest import skipUnless
 from unittest.mock import patch
@@ -26,6 +27,8 @@ from .models import Building
 
 @skipUnless(os.getenv("RESIRATE_LOAD_TEST") == "1", "Opt-in HTTP load test")
 class PrototypePerformanceTests(LiveServerTestCase):
+    host = "127.0.0.1"
+
     def test_concurrent_workflows(self):
         # LiveServerTestCase flushes data migrations between test classes.
         if not RatingCategory.objects.exists():
@@ -121,7 +124,7 @@ class PrototypePerformanceTests(LiveServerTestCase):
             with ThreadPoolExecutor(max_workers=5) as pool:
                 results = list(pool.map(sample, tasks))
         report = {
-            "date": "2026-11-19",
+            "date": datetime.now(UTC).date().isoformat(),
             "concurrent_workers": 5,
             "buildings": 200,
             "initial_reviews": 30,
