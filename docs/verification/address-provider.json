@@ -1,17 +1,17 @@
 {
-  "checked_at": "2026-11-19T17:01:01.783462+00:00",
+  "checked_at": "2026-11-24T16:24:13.726403+00:00",
   "samples": [
     {
       "query": "120 Broadway Manhattan",
       "matches": 10,
       "status": "ok",
-      "seconds": 0.268
+      "seconds": 0.155
     },
     {
       "query": "87 White Street Manhattan",
       "matches": 10,
       "status": "ok",
-      "seconds": 0.23
+      "seconds": 0.094
     }
   ],
   "limitation": "Read-only live smoke check; not a load test or availability guarantee."

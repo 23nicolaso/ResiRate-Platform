@@ -160,31 +160,15 @@
     });
   }
 
-  /*
-   * "View building" buttons on the server-rendered result list carry only the
-   * address label, so look the label up again to get a signed selection token.
-   */
   function initResultButtons() {
     var form = document.querySelector("[data-address-search]");
     if (!form) { return; }
     var statusEl = document.querySelector("[data-results-status]");
     document.querySelectorAll("[data-open-address]").forEach(function (btn) {
       btn.addEventListener("click", function () {
-        var label = btn.dataset.openAddress;
         btn.disabled = true;
-        setStatus(statusEl, "Opening building…");
-        fetchSuggestions(form, label)
-          .then(function (suggestions) {
-            var match = suggestions.filter(function (s) { return s.label === label; })[0] || suggestions[0];
-            if (!match) {
-              throw new Error("We couldn't open this address. Please pick it from the search box instead.");
-            }
-            return resolveAndGo(form, match.selection_token, statusEl);
-          })
-          .catch(function (err) {
-            setStatus(statusEl, err.message || GENERIC_ERROR);
-          })
-          .then(function () { btn.disabled = false; });
+        resolveAndGo(form, btn.dataset.openAddress, statusEl)
+          .finally(function () { btn.disabled = false; });
       });
     });
   }

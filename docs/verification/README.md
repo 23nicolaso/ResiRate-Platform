@@ -19,7 +19,7 @@ docker compose exec -T -e RESIRATE_LOAD_TEST=1 web python manage.py test buildin
 
 It uses Django's live HTTP test server and disposable PostgreSQL database, five concurrent workers, 200 buildings, and 30 initial reviews/issues. There are 60 requests per workflow: search, profile, review submission, and issue submission. Submissions follow the redirect and include rendering the resulting profile in their timings. GeoSearch returns immediate simulated empty results. Results are saved to performance.json. Timing assertions enforce search p95 at most three seconds and every sampled profile/submission at most three seconds.
 
-Recorded application run: 58 tests passed, with the single opt-in benchmark skipped in the default suite and passed separately. System checks, migration drift checks, and Ruff passed. A separate read-only live provider check (`docker compose exec -T web python tools/address_smoke.py`) returned 10 matches for each of two public sample queries in 0.268 and 0.230 seconds. This small smoke check is not a provider load test or SLA.
+On November 24, 2026, 74 of 75 application tests passed and the opt-in load test was skipped in the default suite. The separate opt-in load test passed with all 240 requests under three seconds using simulated GeoSearch. System checks, migration drift, and Ruff passed. The live GeoSearch smoke check returned 10 matches for each of two public sample queries in 0.155 and 0.094 seconds. This sample measures individual address queries. See address-provider.json for details.
 
 ## Browser checks
 

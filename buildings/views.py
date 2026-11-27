@@ -27,6 +27,20 @@ def address_suggestion(address):
     return data
 
 
+def selectable_addresses(addresses):
+    return [
+        address_suggestion(address)
+        for address in addresses
+        if (
+            address.provider_id
+            and 0 < len(address.address) <= 255
+            and address.borough in {"Manhattan", "Brooklyn", "Queens", "Bronx", "Staten Island"}
+            and len(address.zip_code) <= 5
+            and len(address.building_id or address.provider_id) <= 251
+        )
+    ]
+
+
 @ensure_csrf_cookie
 def search(request):
     query = request.GET.get("q", "").strip()
@@ -39,7 +53,7 @@ def search(request):
             average_rating=Avg("reviews__ratings__score", filter=Q(reviews__is_hidden=False))
         ).filter(address__icontains=query)[:50]
         try:
-            addresses = search_addresses(query)
+            addresses = selectable_addresses(search_addresses(query))
         except ThirdPartyServiceError as exc:
             logger.warning("GeoSearch request failed", exc_info=True)
             search_error = str(exc)
@@ -108,18 +122,7 @@ def address_suggestions(request):
     except ThirdPartyServiceError as exc:
         logger.warning("GeoSearch autocomplete failed", exc_info=True)
         return JsonResponse({"error": str(exc)}, status=503)
-    suggestions = [
-        address_suggestion(a)
-        for a in addresses
-        if (
-            a.provider_id
-            and a.address
-            and len(a.address) <= 255
-            and a.borough in {"Manhattan", "Brooklyn", "Queens", "Bronx", "Staten Island"}
-            and len(a.zip_code) <= 5
-        )
-    ]
-    return JsonResponse({"suggestions": suggestions})
+    return JsonResponse({"suggestions": selectable_addresses(addresses)})
 
 
 @require_POST

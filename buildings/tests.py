@@ -63,14 +63,13 @@ class GeoSearchTests(SimpleTestCase):
     @patch("buildings.views.Building")
     @patch("buildings.views.search_addresses")
     def test_search_displays_city_addresses(self, lookup, building):
-        from .geosearch import AddressResult
-
         building.objects.annotate.return_value.filter.return_value.__getitem__.return_value = []
         lookup.return_value = [
-            AddressResult("120 Broadway, Manhattan", "120 Broadway", "Manhattan", "10271")
+            AddressResult("120 Broadway, Manhattan", "120 Broadway", "Manhattan", "10271", "gid-120")
         ]
         response = search(RequestFactory().get("/", {"q": "120 Broadway"}))
         self.assertContains(response, "120 Broadway, Manhattan")
+        self.assertContains(response, 'data-open-address="')
 
 
 class AddressEndpointTests(TestCase):

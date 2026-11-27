@@ -19,7 +19,7 @@ Updated November 19, 2026. This matrix maps SSDS Version 2.1 requirements to imp
 | NFR-05.1–05.6 | UC-03–06 | shared validation; content guidelines; confidential reports/snapshots; public visibility | Form tests; ModerationWorkflowTests; browser moderation | Implemented; guideline wording awaits team approval |
 | NFR-06.1–06.6 | All | Django apps; data-driven categories; separate GeoSearch adapter; architecture and installation docs | source/design review; migrations check; docs/architecture.md | Documented and implemented; independent design review pending |
 
-Privacy scope: structured apartment fields cannot contain exact unit numbers. Free-text contributions are escaped and accompanied by privacy instructions, reporting, and moderation. The application does not automatically identify every possible disclosure of personal information in arbitrary text; this is a known limitation requiring review and moderation.
+Privacy scope: structured apartment fields cannot contain exact unit numbers. Public contributions require written review text, reject recognizable unit-number references, and redact those references from older content when rendering. Public profiles omit the author's sign-in username. Free-text contributions are escaped and remain subject to reporting and moderation. The application does not automatically identify every possible disclosure of personal information in arbitrary text; this is a known limitation requiring review and moderation.
 
 ## Scenario evidence
 
