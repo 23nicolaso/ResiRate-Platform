@@ -65,6 +65,13 @@ const fixtures = JSON.parse(fs.readFileSync(path.join(output, 'browser-fixtures.
       await page.waitForURL('**/?q=*');
       assert.match(await page.locator('main').innerText(), /Overall: 4.0\/5/);
       await check('search');
+      // Resolve the chosen result even when a fresh lookup would fail.
+      await page.route('**/api/addresses/suggestions/?*', route => route.abort());
+      const result = page.locator('[data-open-address]').nth(index);
+      await activate(result);
+      assert.doesNotMatch(await page.locator('main').innerText(), /fixture-author/);
+      await page.waitForURL(`**/buildings/${fixture.building}/`);
+      await page.unroute('**/api/addresses/suggestions/?*');
       // Exercise autocomplete selection with arrow keys and Enter.
       await go('/');
       const search = page.getByRole('combobox');
@@ -161,10 +168,10 @@ const fixtures = JSON.parse(fs.readFileSync(path.join(output, 'browser-fixtures.
       assert.doesNotMatch(await page.locator('main').innerText(), /Browser elevator outage/);
       for(const url of ['/terms/','/guidelines/']) { await go(url); await check(url.includes('terms')?'terms':'guidelines'); }
       assert.deepEqual(errors,[]);
-      results.push({engine:'Chromium',viewport,pages_checked:pagesChecked,keyboard_actions:true,horizontal_overflow:false,unlabelled_controls:0,javascript_errors:errors,flows:['guest search','keyboard autocomplete','registration','login/logout','create/edit/delete review','create/edit/delete issue','report content','deny nonmoderator','remove/dismiss content','empty ratings','terms/guidelines']});
+      results.push({engine:'Chromium',viewport,pages_checked:pagesChecked,keyboard_actions:true,horizontal_overflow:false,unlabelled_controls:0,javascript_errors:errors,flows:['guest search','direct address selection with autocomplete blocked','public author privacy','keyboard autocomplete','registration','login/logout','create/edit/delete review','create/edit/delete issue','report content','deny nonmoderator','remove/dismiss content','empty ratings','terms/guidelines']});
       await context.close();
     }
-    fs.writeFileSync(path.join(output,'browser.json'),JSON.stringify({date:'2026-11-19',provider:'simulated NYC addresses',results},null,2)+'\n');
+    fs.writeFileSync(path.join(output,'browser.json'),JSON.stringify({date:new Date().toISOString().slice(0,10),provider:'simulated NYC addresses',results},null,2)+'\n');
     console.log(JSON.stringify(results,null,2));
   } catch (error) {
     if (activePage && !activePage.isClosed()) {
