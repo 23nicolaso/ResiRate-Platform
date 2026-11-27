@@ -24,7 +24,7 @@ return 404 for authenticated users. Unsupported methods return 405.
 
 ## Review fields
 
-- `body`: optional, at most 2000 characters.
+- `body`: required written review, at most 2000 characters. Remove exact apartment or unit numbers.
 - Standard Django formset management fields: `form-TOTAL_FORMS` and
   `form-INITIAL_FORMS` (render `ratings_formset.management_form`).
 - For every category: `form-<index>-category` (category primary key) and
