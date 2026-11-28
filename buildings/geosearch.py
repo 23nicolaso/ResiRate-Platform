@@ -44,6 +44,8 @@ class AddressResult:
     zip_code: str
     provider_id: str = ""
     building_id: str = ""
+    latitude: float | None = None
+    longitude: float | None = None
 
 
 def search_addresses(query, *, autocomplete=False):
@@ -100,6 +102,16 @@ def _parse_address(feature):
     }
     if not all(isinstance(value, str) for value in fields.values()):
         raise ValueError("Invalid address fields")
+    geometry = feature.get("geometry")
+    coordinates = geometry.get("coordinates") if isinstance(geometry, dict) else None
+    if (
+        isinstance(coordinates, list)
+        and len(coordinates) == 2
+        and all(type(value) in (int, float) for value in coordinates)
+    ):
+        longitude, latitude = coordinates
+        if -180 <= longitude <= 180 and -90 <= latitude <= 90:
+            return AddressResult(**fields, latitude=latitude, longitude=longitude)
     return AddressResult(**fields)
 
 
