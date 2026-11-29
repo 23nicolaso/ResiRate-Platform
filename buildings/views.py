@@ -44,19 +44,31 @@ def selectable_addresses(addresses):
 @ensure_csrf_cookie
 def search(request):
     query = request.GET.get("q", "").strip()
-    buildings = Building.objects.none()
+    saved_buildings = Building.objects.annotate(
+        average_rating=Avg("reviews__ratings__score", filter=Q(reviews__is_hidden=False))
+    )
+    buildings = saved_buildings.none()
 
     addresses = []
     search_error = None
     if query:
-        buildings = Building.objects.annotate(
-            average_rating=Avg("reviews__ratings__score", filter=Q(reviews__is_hidden=False))
-        ).filter(address__icontains=query)[:50]
+        buildings = saved_buildings.filter(address__icontains=query)[:50]
         try:
             addresses = selectable_addresses(search_addresses(query))
         except ThirdPartyServiceError as exc:
             logger.warning("GeoSearch request failed", exc_info=True)
             search_error = str(exc)
+
+    pins = [
+        {
+            "address": str(building),
+            "latitude": building.latitude,
+            "longitude": building.longitude,
+            "rating": building.average_rating,
+            "url": reverse("buildings:detail", args=[building.pk]),
+        }
+        for building in saved_buildings.filter(latitude__isnull=False, longitude__isnull=False)
+    ]
 
     return render(
         request,
@@ -64,6 +76,7 @@ def search(request):
         {
             "query": query,
             "buildings": buildings,
+            "pins": pins,
             "addresses": addresses,
             "search_error": search_error,
         },
