@@ -3,6 +3,15 @@
 
 {% block title %}{% if query %}Search: {{ query }}{% else %}Find a building{% endif %}{% endblock %}
 
+{% block extra_head %}
+  {% if pins %}
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.css"
+          integrity="sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK" crossorigin="anonymous">
+  {% endif %}
+{% endblock %}
+
 {% block content %}
   <div class="row justify-content-center">
     <div class="col-lg-8">
@@ -10,6 +19,24 @@
       <p class="text-body-secondary">Search any NYC residential address to read and share resident reviews.</p>
 
       {% include "components/search_bar.html" with query=query %}
+
+      <section class="mb-4" aria-labelledby="building-map-heading">
+        <h2 id="building-map-heading" class="h5">Buildings on ResiRate</h2>
+        {% if pins %}
+          <div id="building-map" class="rr-building-map rounded border"
+               role="region" aria-label="Map of saved buildings"></div>
+          <p id="building-map-status" class="small mt-2 mb-0" role="status"></p>
+          <noscript><p class="small mt-2">Enable JavaScript to view the map, or use the mapped buildings list.</p></noscript>
+          <p class="small text-body-secondary mt-2 mb-2">
+            <a href="https://openfreemap.org/">OpenFreeMap</a>
+            &middot; &copy; <a href="https://openmaptiles.org/">OpenMapTiles</a>
+            &middot; Data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>
+          </p>
+          {{ pins|json_script:"building-map-pins" }}
+        {% else %}
+          <p>No saved buildings have map locations yet. You can still search by address.</p>
+        {% endif %}
+      </section>
 
       {% if query %}
         <section class="mb-4" aria-labelledby="address-matches-heading">
@@ -35,7 +62,7 @@
         </section>
 
         <section aria-labelledby="buildings-heading">
-          <h2 id="buildings-heading" class="h5">Buildings on ResiRate</h2>
+          <h2 id="buildings-heading" class="h5">Matching buildings on ResiRate</h2>
           {% if buildings %}
             <div class="row row-cols-1 row-cols-sm-2 g-3">
               {% for building in buildings %}
@@ -49,10 +76,29 @@
           {% endif %}
         </section>
       {% endif %}
+      {% if pins %}
+        <section class="mt-4" aria-labelledby="mapped-buildings-heading">
+          <h2 id="mapped-buildings-heading" class="h5">Mapped buildings</h2>
+          <ul class="mt-2">
+            {% for pin in pins %}
+              <li><a href="{{ pin.url }}">{{ pin.address }}</a> &middot; {% if pin.rating != None %}{{ pin.rating|floatformat:1 }}/5{% else %}No ratings yet{% endif %}</li>
+            {% endfor %}
+          </ul>
+        </section>
+      {% endif %}
     </div>
   </div>
 {% endblock %}
 
 {% block extra_js %}
   <script src="{% static 'js/address-search.js' %}" defer></script>
+  {% if pins %}
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+            integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js"
+            integrity="sha384-nXMl9YiLoSG5KBPTFgvxVuIqQQcqIvo0bFrvoEaGJC6r7IibIzF1S36Zbf/sKBtL" crossorigin="anonymous" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/@maplibre/maplibre-gl-leaflet@0.1.4/leaflet-maplibre-gl.js"
+            integrity="sha384-tXYNKOHx4T02jMP7YYCtBxPIv1B5gaA5mcVPBzqMp6d7VzWzxJgI2aWF/nJLrQdS" crossorigin="anonymous" defer></script>
+    <script src="{% static 'js/building-map.js' %}" defer></script>
+  {% endif %}
 {% endblock %}

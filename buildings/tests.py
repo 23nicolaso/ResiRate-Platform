@@ -3,8 +3,11 @@ from io import BytesIO
 from unittest.mock import patch
 from urllib.error import URLError
 
+from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.test import Client, RequestFactory, SimpleTestCase, TestCase
+
+from reviews.models import Rating, RatingCategory, Review
 
 from .geosearch import AddressResult, ThirdPartyServiceError, search_addresses
 from .models import Building
@@ -81,6 +84,8 @@ class AddressEndpointTests(TestCase):
             "10013",
             "nycpad:venue:14047",
             "1001870",
+            latitude=40.717257,
+            longitude=-74.002096,
         )
         self.token = address_suggestion(self.address)["selection_token"]
 
@@ -111,6 +116,7 @@ class AddressEndpointTests(TestCase):
             self.assertEqual(response.status_code, status)
             self.assertEqual(response.json()["url"], f"/buildings/{Building.objects.get().pk}/")
         self.assertEqual(Building.objects.count(), 1)
+        self.assertEqual(Building.objects.get().latitude, self.address.latitude)
 
     def test_existing_building_is_reused(self):
         building = Building.objects.create(
@@ -146,3 +152,27 @@ class AddressEndpointTests(TestCase):
             .status_code,
             403,
         )
+
+
+class BuildingMapTests(TestCase):
+    def test_map_shows_only_mapped_profiles_and_excludes_hidden_ratings(self):
+        mapped = Building.objects.create(
+            address="55 East 10 Street", borough="Manhattan", zip_code="10003",
+            latitude=40.73, longitude=-73.99,
+        )
+        Building.objects.create(address="Unmapped", borough="Manhattan", zip_code="10003")
+        category = RatingCategory.objects.first()
+        for username, hidden, score in (("visible", False, 4), ("hidden", True, 1)):
+            review = Review.objects.create(
+                building=mapped, author=get_user_model().objects.create_user(username=username),
+                is_hidden=hidden,
+            )
+            Rating.objects.create(review=review, category=category, score=score)
+
+        response = self.client.get("/")
+        self.assertContains(response, "OpenStreetMap contributors")
+        self.assertNotContains(response, 'aria-label="Building view"')
+        self.assertEqual(response.context["pins"], [{
+            "address": str(mapped), "latitude": 40.73, "longitude": -73.99,
+            "rating": 4.0, "url": f"/buildings/{mapped.pk}/",
+        }])

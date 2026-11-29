@@ -44,6 +44,12 @@ For later sessions, run `docker compose up -d`. Run `docker compose up --build -
 
 View startup errors with `docker compose logs -f web`. Use `docker compose stop` to stop both services. The Docker volume keeps database data between restarts. Each teammate has their own database; Git does not share its contents. The website uses port 8001 on your computer to avoid conflicts with a local Django server on port 8000.
 
+## Browse buildings on the map
+
+Find a building opens with a map of saved buildings with verified coordinates. Select a pin to see its address, rating, and profile link. Leaflet displays OpenFreeMap vector tiles through MapLibre without an API key. The map credits OpenFreeMap, OpenMapTiles, and OpenStreetMap contributors. The mapped buildings list provides the same profile links if the tiles are unavailable.
+
+New buildings selected from GeoSearch store coordinates when available. After upgrading an existing database, run `docker compose exec web python manage.py backfill_building_coordinates` to map older records with verified matches.
+
 ## Frontend workflow
 
 1. Complete Run locally above. Open http://127.0.0.1:8001/ in your browser. There is no separate frontend server or npm install; Django serves the HTML pages.

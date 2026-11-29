@@ -70,3 +70,8 @@ select, input, textarea { max-width: 100%; }
   display: block;
   width: 100%;
 }
+
+.rr-building-map {
+  height: clamp(18rem, 55vh, 32rem);
+  isolation: isolate;
+}
