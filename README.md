@@ -44,6 +44,14 @@ For later sessions, run `docker compose up -d`. Run `docker compose up --build -
 
 View startup errors with `docker compose logs -f web`. Use `docker compose stop` to stop both services. The Docker volume keeps database data between restarts. Each teammate has their own database; Git does not share its contents. The website uses port 8001 on your computer to avoid conflicts with a local Django server on port 8000.
 
+## Deploy to Render
+
+1. Create a free PostgreSQL project in Neon. From **Connect**, copy the direct database connection URL with its TLS options.
+2. In [Render](https://dashboard.render.com/), choose **New → Blueprint** and connect this GitHub repository. Select the branch containing `render.yaml`.
+3. Enter the Neon URL as `DATABASE_URL` in Render and deploy. Render generates Django's secret key, and the service startup collects static files, applies migrations, and starts Gunicorn.
+
+The Blueprint uses a free web service in Ohio. A new database starts empty, including building records and admin accounts. Keep the connection URL in Render's secret settings.
+
 ## Browse buildings on the map
 
 Find a building opens with a map of saved buildings with verified coordinates. Select a pin to see its address, rating, and profile link. Leaflet displays OpenFreeMap vector tiles through MapLibre without an API key. The map credits OpenFreeMap, OpenMapTiles, and OpenStreetMap contributors. The mapped buildings list provides the same profile links if the tiles are unavailable.
