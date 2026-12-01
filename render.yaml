@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: resirate
+    runtime: docker
+    plan: free
+    region: ohio
+    healthCheckPath: /
+    dockerCommand: sh /app/tools/start_render.sh
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
