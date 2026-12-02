@@ -56,7 +56,7 @@
             <article class="card mb-3">
               <div class="card-body">
                 <div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
-                  {% include "components/rating_display.html" with score=review.overall_rating %}
+                  {% include "components/rating_display.html" with score=review.overall_rating numbers_only=True %}
                   <small class="text-body-secondary">
                     <time datetime="{{ review.created_at|date:'c' }}">{{ review.created_at|date:"M j, Y" }}</time>
                   </small>
@@ -68,7 +68,7 @@
                     <li class="list-inline-item me-3">
                       {{ rating.category.label }}:
                       {% if rating.score != None %}
-                        {% include "components/rating_display.html" with score=rating.score %}
+                        <strong>{{ rating.score }}</strong>/5
                       {% else %}
                         Not applicable / no experience
                       {% endif %}
