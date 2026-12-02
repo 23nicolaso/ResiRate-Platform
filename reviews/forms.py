@@ -37,12 +37,10 @@ class RatingScoreForm(forms.Form):
 
     category = forms.ModelChoiceField(queryset=RatingCategory.objects.all())
     score = forms.TypedChoiceField(
-        choices=[
-            ("", "Choose a score"),
-            *[(str(n), str(n)) for n in range(MIN_SCORE, MAX_SCORE + 1)],
-        ],
+        choices=[(str(n), str(n)) for n in range(MIN_SCORE, MAX_SCORE + 1)],
         coerce=int,
         empty_value=None,
+        widget=forms.RadioSelect,
     )
 
     def __init__(self, *args, **kwargs):
@@ -59,8 +57,8 @@ class RatingScoreForm(forms.Form):
         )
         if category and category.allows_na:
             self.fields["score"].choices = [
+                *self.fields["score"].choices,
                 ("", "Not applicable / no experience"),
-                *[(str(n), str(n)) for n in range(MIN_SCORE, MAX_SCORE + 1)],
             ]
             self.fields["score"].required = False
 

@@ -51,16 +51,54 @@ select, input, textarea { max-width: 100%; }
 }
 
 /* Score picker on the review form */
-.score-picker .btn-check + .btn {
-  min-width: 2.75rem;
+.score-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
-@media (max-width: 575.98px) {
-  .score-picker .btn-check + .btn {
-    min-width: 2.25rem;
-    padding-left: 0.5rem;
-    padding-right: 0.5rem;
-  }
+.score-picker input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+
+.score-option {
+  --score-ink: #414b57;
+  --score-tint: #edf0f3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--score-ink);
+  border-radius: 0.5rem;
+  background: var(--score-tint);
+  color: var(--score-ink);
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.score-option-1 { --score-ink: #a5212e; --score-tint: #fce2e5; }
+.score-option-2 { --score-ink: #933f13; --score-tint: #ffe7d4; }
+.score-option-3 { --score-ink: #725408; --score-tint: #fff1c1; }
+.score-option-4 { --score-ink: #466222; --score-tint: #e9f2d8; }
+.score-option-5 { --score-ink: #17613c; --score-tint: #d9f2e4; }
+
+.score-option:hover {
+  box-shadow: inset 0 0 0 1px var(--score-ink);
+}
+
+.score-picker input:checked + .score-option {
+  color: #fff;
+  background: var(--score-ink);
+}
+
+.score-picker input:focus-visible + .score-option {
+  outline: 3px solid #084298;
+  outline-offset: 2px;
 }
 
 /* Fallback so Django form widgets look right before/without JS. */

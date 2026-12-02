@@ -29,18 +29,24 @@
           {% endfor %}
           {% for rating_form in ratings_formset %}
             {{ rating_form.category.as_hidden }}
-            <div class="mb-3">
+            <fieldset class="mb-3">
               {% for category in rating_form.category.field.queryset %}
                 {% if category.pk|stringformat:"s" == rating_form.category.value|stringformat:"s" %}
-                  <label class="form-label mb-1" for="{{ rating_form.score.id_for_label }}">{{ category.label }}</label>
+                  <legend class="form-label mb-1 fs-6">{{ category.label }}</legend>
                 {% endif %}
               {% endfor %}
-              <div class="rr-field">{{ rating_form.score }}</div>
+              <div class="score-picker">
+                {% for option in rating_form.score %}
+                  {{ option.tag }}
+                  <label class="score-option{% if option.data.value %} score-option-{{ option.data.value }}{% endif %}"
+                         for="{{ option.id_for_label }}">{{ option.choice_label }}</label>
+                {% endfor %}
+              </div>
               {% for error in rating_form.category.errors %}<div class="text-danger" role="alert">{{ error }}</div>{% endfor %}
               {% for error in rating_form.score.errors %}
                 <div class="invalid-feedback d-block">{{ error }}</div>
               {% endfor %}
-            </div>
+            </fieldset>
           {% endfor %}
         </fieldset>
 
