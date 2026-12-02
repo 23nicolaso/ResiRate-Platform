@@ -93,10 +93,14 @@ const fixtures = JSON.parse(fs.readFileSync(path.join(output, 'browser-fixtures.
       await page.waitForURL('**/accounts/');
       await go(`/buildings/${fixture.building}/reviews/new/`);
       await check('review-form');
-      const selects = page.locator('select[name$="-score"]');
-      for(let i=0;i<await selects.count();i++) {
-        await selects.nth(i).focus();
-        if (i<5) { await page.keyboard.press('Home'); await page.keyboard.press('ArrowDown'); }
+      const scorePickers = page.locator('.score-picker');
+      assert.ok(await scorePickers.count() > 0);
+      for (const picker of await scorePickers.all()) {
+        const notApplicable = picker.getByRole('radio', {name: 'Not applicable / no experience'});
+        const score = await notApplicable.count() ? notApplicable : picker.getByRole('radio', {name: '4', exact: true});
+        await score.focus();
+        await page.keyboard.press('Space');
+        assert.ok(await score.isChecked());
       }
       await page.getByLabel('Body').fill('Browser acceptance review');
       await page.getByLabel('Floor band').selectOption('middle');
