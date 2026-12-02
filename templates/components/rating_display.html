@@ -1,12 +1,14 @@
 {% comment %}
 Shows a 1-5 score as stars plus the number.
 Usage: {% include "components/rating_display.html" with score=review.overall_rating %}
-Optional: label="Overall" small=True
+Optional: label="Overall" small=True numbers_only=True
 {% endcomment %}
 {% if score %}
   <span class="rating-display d-inline-flex align-items-center gap-1{% if small %} small{% endif %}">
     {% if label %}<span class="text-body-secondary">{{ label }}</span>{% endif %}
-    <span class="rating-stars" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;<span class="rating-stars-fill" style="width: {% widthratio score 5 100 %}%">&#9733;&#9733;&#9733;&#9733;&#9733;</span></span>
+    {% if not numbers_only %}
+      <span class="rating-stars" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;<span class="rating-stars-fill" style="width: {% widthratio score 5 100 %}%">&#9733;&#9733;&#9733;&#9733;&#9733;</span></span>
+    {% endif %}
     <span class="fw-semibold text-nowrap">{{ score|floatformat:1 }}<span aria-hidden="true">/5</span><span class="visually-hidden"> out of 5</span></span>
   </span>
 {% else %}
