@@ -6,9 +6,8 @@ Optional: label="Overall" small=True
 {% if score %}
   <span class="rating-display d-inline-flex align-items-center gap-1{% if small %} small{% endif %}">
     {% if label %}<span class="text-body-secondary">{{ label }}</span>{% endif %}
-    <span class="rating-stars" aria-hidden="true">{% for i in "12345" %}<span class="{% if i|add:0 <= score|floatformat:0|add:0 %}is-filled{% endif %}">&#9733;</span>{% endfor %}</span>
-    <span class="fw-semibold">{{ score|floatformat:1 }}</span>
-    <span class="visually-hidden">out of 5</span>
+    <span class="rating-stars" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;<span class="rating-stars-fill" style="width: {% widthratio score 5 100 %}%">&#9733;&#9733;&#9733;&#9733;&#9733;</span></span>
+    <span class="fw-semibold text-nowrap">{{ score|floatformat:1 }}<span aria-hidden="true">/5</span><span class="visually-hidden"> out of 5</span></span>
   </span>
 {% else %}
   <span class="text-body-secondary{% if small %} small{% endif %}">{% if label %}{{ label }}: {% endif %}No rating yet</span>

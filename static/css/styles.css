@@ -15,11 +15,16 @@ select, input, textarea { max-width: 100%; }
 
 /* Rating stars (components/rating_display.html) */
 .rating-stars {
+  position: relative;
   color: var(--rr-star-empty);
-  letter-spacing: 0.05em;
+  font-family: monospace;
+  flex: none;
   white-space: nowrap;
 }
-.rating-stars .is-filled {
+.rating-stars-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  overflow: hidden;
   color: var(--rr-star);
 }
 
